@@ -13,6 +13,7 @@
 5. 业务规格与 Todo：[docs/specs/README.md](docs/specs/README.md)、[docs/todos/README.md](docs/todos/README.md)、[docs/adr/README.md](docs/adr/README.md)
 6. 分层验证与模式配置：[governance.verify.json](governance.verify.json)（V1 同步快检 / V2–V3 异步重构建）与 [governance.config.json](governance.config.json)（`governance.mode`: `personal` / `team`；扩团队改配置即可，无需迁移）
 7. 项目级安全护栏：[.claude/settings.json](.claude/settings.json)（拦截密钥读取与强推，`git commit` / `push` 触发确认；受 CODEOWNERS 保护）
+8. [Git 开发与发布](docs/git-workflow.md)（分支、资产、影响范围和各端版本来源）
 __APPS_ROUTING_SECTION__
 ## 常用命令（按项目实际填写）
 

@@ -6,7 +6,7 @@
 
 对已有仓库引入规范或脚手架前，先执行只读盘点，不得先改文件或虚构命令：
 
-1. **仓库形态与边界**：确认是单仓、Monorepo 还是多仓之一，记录上游/下游与无访问权仓库（标为 `NOT_ACCESSIBLE`）。
+1. **仓库形态与边界**：按[仓库与发布清单](git-workflow.md)盘点现有工作树、版本和验证策略。确认是单仓、Monorepo 还是多仓之一，记录上游/下游与无访问权仓库（标为 `NOT_ACCESSIBLE`）。
 2. **既有 AI 规则与冲突**：搜索所有 `AGENTS.md`、`AGENTS.override.md`、`CLAUDE.md`、`CLAUDE.local.md`、`CODEBUDDY.md`，识别可能遮蔽项目规则的祖先/本地文件。
 3. **既有文档与正式契约**：盘点已有的架构文档、Spec、ADR、OpenAPI/Proto/GraphQL/JSON Schema 与 PR 模板；**优先在入口链接复用既有文档，绝不复制第二套真源**。
 4. **真实构建与检查命令**：打开真实构建/CI 配置核实编译、测试、原生 Lint 命令，绝不根据文件存在与否猜测命令。

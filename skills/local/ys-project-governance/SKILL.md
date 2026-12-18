@@ -1,6 +1,6 @@
 ---
 name: ys-project-governance
-description: Use when creating a new project from scratch, setting up a new repository, or rebuilding its project skeleton. Also use when explicitly asked to onboard an AI development device, adopt governance in an existing repository, organize a legacy project, or coordinate cross-repository development. 涵盖新项目建项、新设备、存量接入、老项目整理和跨仓协作。
+description: Use when creating a new project from scratch, setting up a new repository, or rebuilding its project skeleton. Also use when explicitly asked to onboard an AI development device, adopt governance in an existing repository, organize a legacy project, or coordinate cross-repository development. 涵盖新项目建项、新设备、存量接入、老项目整理、Git 仓库管理、Monorepo 多端版本规划和跨仓协作。
 ---
 
 # 项目治理
@@ -15,6 +15,7 @@ description: Use when creating a new project from scratch, setting up a new repo
 
 ## 按场景执行
 
+- **Git 管理与多端发布规划**：新建、存量接入或单独整理 Git 时按[仓库与发布清单](references/git-workflow.md)核对边界、协作、资产、影响范围和版本来源。单独调整仓库约定时无需重跑建项。
 - **新设备或更换工具**：使用治理仓 `onboarding.md` 的相应平台入口，核对实际设备与可信版本。有既有安装时先用 `bash scripts/gov skills plan` 查看冲突和目标路径。一键安装会接管清单中**全部**同名冲突；只批准接管指定冲突时，用 `bash scripts/gov skills sync --adopt TOOL:SKILL` 指定冲突项，并核对本次同步计划中的其他安装或更新。分发后分别用 `bash scripts/gov distribute --check` 和 `bash scripts/gov skills status` 核对落盘。对实际使用的客户端开新会话，验证来源、同名遮蔽及一条项目专属规则。
 - **新建项目或重建项目骨架**：先按[项目目录](references/project-layouts.md)确认所有权、权限和发布形态，再执行[六阶段建项](references/new-project-stages.md)。用治理仓 `bash scripts/gov project init --dry-run --target <目录>` 预览。Monorepo 子端用 `--apps`；独立仓按仓接入。首期功能开发须等独立方案复核和首条端到端链路验收通过，远端门禁以托管平台实际启用状态和运行结果为准。
 - **存量接入或升级**：按[存量接入与规则加载验收](references/existing-repo-onboarding.md)盘点现有入口、钩子、CI、Spec 和命令。用治理仓 `bash scripts/gov project sync --check --root <工作区> --repos <仓名列表>` 对目标仓检查公共快照。先核对钩子链、Git 暂存区和远端门禁状态，再按授权增量接入。团队验证要覆盖只克隆业务仓的用法。

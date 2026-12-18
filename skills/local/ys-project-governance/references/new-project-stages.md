@@ -40,6 +40,7 @@
    # 后续在已初始化的多端项目里新增端
    bash scripts/gov project init --target <project> --add-app <name>-client-android
    ```
+   按[仓库与发布清单](git-workflow.md)核对 Git 根，在 `docs/git-workflow.md` 登记交付物和验证边界，检查 `.gitignore` 与现有技术栈是否相符。脚手架不会创建 Git 仓库或远端。
 2. 激活本地 `commit-msg` 钩子（Spec 同步 + Commit 归属）：
    ```bash
    bash <project>/scripts/governance/install-hooks.sh

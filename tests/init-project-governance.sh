@@ -80,6 +80,20 @@ else
   fail single-app-init-preserves-existing-and-sync-interop
 fi
 
+# 已有 Git 约定按原样保留，新项目获得可裁剪的默认值。
+CUSTOM_DIR="$TEST_ROOT/custom-git"
+mkdir -p "$CUSTOM_DIR/docs"
+printf '/private-cache/\n' >"$CUSTOM_DIR/.gitignore"
+printf '# Existing workflow\n' >"$CUSTOM_DIR/docs/git-workflow.md"
+if bash "$GOV_SCRIPT" project init --target "$CUSTOM_DIR" >/dev/null &&
+   [[ "$(cat "$CUSTOM_DIR/.gitignore")" == /private-cache/ &&
+      "$(cat "$CUSTOM_DIR/docs/git-workflow.md")" == '# Existing workflow' &&
+      ! -e "$CUSTOM_DIR/.git" ]]; then
+  pass preserve-existing-git-workflow
+else
+  fail preserve-existing-git-workflow
+fi
+
 # 已初始化后禁止重复 init
 if bash "$GOV_SCRIPT" project init --target "$APP_DIR" >/dev/null 2>&1; then
   fail refuse-repeat-init
@@ -299,6 +313,8 @@ fi
 MONO_DIR="$TEST_ROOT/test-project"
 if bash "$GOV_SCRIPT" project init --target "$MONO_DIR" --project-name "test-project" \
      --apps "test-project-backend,test-project-client-ios,test-project-admin" >/dev/null &&
+   grep -q 'docs/git-workflow.md' "$MONO_DIR/AGENTS.md" &&
+   [[ -f "$MONO_DIR/docs/git-workflow.md" && -f "$MONO_DIR/.gitignore" ]] &&
    grep -q 'test-project-client-ios/AGENTS.md' "$MONO_DIR/AGENTS.md" &&
    grep -q 'verify.sh' "$MONO_DIR/test-project-backend/AGENTS.md" &&
    grep -Fxq '@AGENTS.md' "$MONO_DIR/CLAUDE.md" &&

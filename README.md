@@ -160,7 +160,7 @@ Scaffold a self-contained governance setup for any language (works for Antigravi
 bash scripts/gov project init --target /path/to/project --project-name MyProject
 bash scripts/gov project init --target /path/to/team-project --project-name TeamProject --mode team
 
-# Multi-app Monorepo / 多端仓库
+# Multi-app Monorepo / 多端仓库（也支持 apps/ios 等相对路径）
 bash scripts/gov project init --target /path/to/mono --project-name MyMono \
   --apps backend,client-ios,admin,frontend
 bash scripts/gov project init --target /path/to/mono --add-app client-android
@@ -168,6 +168,8 @@ bash scripts/gov project init --target /path/to/mono --add-app client-android
 # Enable local commit-msg hook (Spec sync + Commit author check)
 bash <project>/scripts/governance/install-hooks.sh
 ```
+
+初始化会为缺少对应文件的项目生成基础 `.gitignore` 和 [Git 开发与发布约定](templates/project/kit/docs/git-workflow.md)，保留已有文件。按项目补齐技术栈忽略规则、主分支和各端版本来源。脚手架不会创建 Git 仓库、远端或发布标签。
 
 ### Personal → Team Upgrade (Zero Migration / 零迁移扩团队)
 
