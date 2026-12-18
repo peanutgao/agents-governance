@@ -444,7 +444,9 @@ def make_plan(skills, roots, store, state, adopt, adopt_all=False):
         if target.action not in {"conflict", "reuse", "adopt"} or not target.path.is_symlink():
             continue
         try:
-            resolved = target.path.resolve()
+            # strict=True 对断链与循环软链在各 Python 版本一致抛错；3.13 起
+            # 非 strict 的 resolve 对循环软链返回原路径，会被误判为指向受管 target。
+            resolved = target.path.resolve(strict=True)
         except (OSError, RuntimeError):
             continue
         linked = primary.get(resolved)
