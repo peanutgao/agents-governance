@@ -1,8 +1,8 @@
 # agents-governance — Unified Personal & Team AI Engineering Governance
 
-> 个人多设备与团队统一的 AI 研发治理基线。个人默认使用 **`personal`** 档，未来扩展到团队只需在配置中切换为 **`team`** 档（`governance.config.json` 与 Skills `--mode`），无需迁移目录或重写脚本。
+> 个人多设备与团队统一的 AI 研发治理基线。个人默认使用 **`personal`** 档，团队启用 **`team`** 档并核验远端保护（`governance.config.json` 与 Skills `--mode`），无需迁移目录或重写脚本。
 
-One governance repository for both personal multi-device setups and engineering teams. Personal setups run the same governance system in **`personal`** mode; scaling to a team is a config switch to **`team`** mode — no migration required.
+One governance repository for both personal multi-device setups and engineering teams. Personal setups run the same governance system in **`personal`** mode; teams configure **`team`** mode and enforce remote protections — no migration required.
 
 - New machine one-command setup (macOS / Linux / Windows): [Quick Start / 新设备一键部署](onboarding.md#quick-start--新设备一键部署)
 - Already cloned? Run `bash scripts/gov install` (or `--mode team` / `--mode core` for team rollouts).
@@ -219,3 +219,12 @@ bash scripts/gov project verify --target /path/to/project [--replace-verifier]
 4. Commit and push; update other devices via `git pull --ff-only && bash scripts/gov install`.
 
 Reference architecture guides (read on demand, not injected into global context): [docs/guides/大型软件项目_AI_Agent_上下文工程化建设方案_v2.0.md](docs/guides/大型软件项目_AI_Agent_上下文工程化建设方案_v2.0.md), [docs/guides/AI_Agent_多项目上下文工程实施方案.md](docs/guides/AI_Agent_多项目上下文工程实施方案.md).
+
+## 分级审批
+
+按[项目审批操作说明](templates/project/kit/docs/approval.md)执行。新项目通过 project init --mode personal 或 team 生成完整策略。已有项目先按旧规则批准升级，再对照同模式的新模板合并 governance 中的 approval、riskPolicy、deployment，保留原项目设置与更严格的审核人数。project sync 仅更新公共快照。另核对项目入口、审批工具、工作流和 CODEOWNERS。切换团队模式须验证分支保护与发布环境。Skills 安装模式不授予项目权限。
+
+```bash
+bash scripts/gov approval --repo "$project" validate
+bash scripts/gov approval --repo "$project" plan
+```

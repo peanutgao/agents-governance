@@ -7,6 +7,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 SUITES=(
+  tests/approval.sh
   tests/check-commit-attribution.sh
   tests/check-hook.sh
   tests/check-version-bump.sh

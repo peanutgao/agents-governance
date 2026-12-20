@@ -11,9 +11,10 @@
 3. 跨端共享契约：[docs/contracts/README.md](docs/contracts/README.md)（共享 API / Event / Schema / Design Token 契约）
 4. 开源选型与封装地图：[docs/architecture/tech-stack.md](docs/architecture/tech-stack.md)（已批准开源库、封装与公共能力目录——写代码前先检视对应目录复用）
 5. 业务规格与 Todo：[docs/specs/README.md](docs/specs/README.md)、[docs/todos/README.md](docs/todos/README.md)、[docs/adr/README.md](docs/adr/README.md)
-6. 分层验证与模式配置：[governance.verify.json](governance.verify.json)（V1 同步快检 / V2–V3 异步重构建）与 [governance.config.json](governance.config.json)（`governance.mode`: `personal` / `team`；扩团队改配置即可，无需迁移）
+6. 分层验证与模式配置：[governance.verify.json](governance.verify.json)（V1 同步快检 / V2–V3 异步重构建）与 [governance.config.json](governance.config.json)（`governance.mode`: `personal` / `team`；另核远端保护）
 7. 项目级安全护栏：[.claude/settings.json](.claude/settings.json)（拦截密钥读取与强推，`git commit` / `push` 触发确认；受 CODEOWNERS 保护）
 8. [Git 开发与发布](docs/git-workflow.md)（分支、资产、影响范围和各端版本来源）
+9. [分级审批](docs/approval.md)
 __APPS_ROUTING_SECTION__
 ## 常用命令（按项目实际填写）
 

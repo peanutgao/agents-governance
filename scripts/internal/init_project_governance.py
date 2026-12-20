@@ -513,19 +513,9 @@ def main(argv: List[str]) -> int:
         cfg = json.loads(files["governance.config.json"])
         cfg["projectName"] = project_name
         gov_cfg = cfg.setdefault("governance", {})
-        gov_cfg["mode"] = mode
-        if mode == "team":
-            gov_cfg["approval"] = {
-                "requiredReviewers": 1,
-                "allowSelfApproval": False,
-                "requireCodeowners": True,
-            }
-        else:
-            gov_cfg["approval"] = {
-                "requiredReviewers": 0,
-                "allowSelfApproval": True,
-                "requireCodeowners": False,
-            }
+        sys.path.insert(0, str(kit_dir / "scripts/governance"))
+        from approval import policy
+        gov_cfg.update(policy(mode))
         if app_entries:
             cfg["layout"] = "monorepo"
             cfg["apps"] = app_entries
@@ -567,7 +557,7 @@ def main(argv: List[str]) -> int:
             if mode == "team":
                 print("  - 团队模式：将 .github/CODEOWNERS 的 @team-leads 替换为真实负责人，并在远端分支保护开启必过检查与 CODEOWNERS 审批。")
             else:
-                print("  - 个人模式（personal）：后续扩到团队只需在 governance.config.json 将 governance.mode 改为 team 并替换 .github/CODEOWNERS。")
+                print("  - 个人模式（personal）：后续扩到团队须同步调整策略、真实 CODEOWNERS 与远端保护。")
             print("  - 运行 `bash scripts/governance/install-hooks.sh` 启用本地 commit-msg 门禁。")
         return 0
     except Exception as exc:

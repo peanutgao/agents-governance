@@ -30,3 +30,18 @@
 **/go.mod @team-leads
 **/Cargo.toml @team-leads
 **/pyproject.toml @team-leads
+
+# 迁移、安全和发布责任人
+**/migration/ @team-leads
+**/migrations/ @team-leads
+**/security/ @team-leads
+**/auth/ @team-leads
+**/config/ @team-leads
+**/deploy/ @team-leads
+**/deployment/ @team-leads
+**/release/ @team-leads
+**/payments/ @team-leads
+**/permissions/ @team-leads
+**/api/ @team-leads
+**/infra/ @team-leads
+**/*.sql @team-leads

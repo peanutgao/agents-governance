@@ -39,6 +39,8 @@ def baseline_files(target):
     files = {}
     for rel, src in sources.items():
         files[rel] = ipg.to_lf(src.read_bytes())
+    for rel in ("scripts/governance/approval.py", ".github/workflows/approval.yml", ".github/workflows/release-approval.yml", "docs/approval.md"):
+        files[rel] = ipg.to_lf((kit_dir / rel).read_bytes())
     rendered = ipg.governance_snapshot.render(
         REPO / "templates/project/AI-GOVERNANCE.md",
         ipg.read_version(REPO),

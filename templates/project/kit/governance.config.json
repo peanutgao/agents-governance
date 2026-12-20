@@ -7,7 +7,9 @@
     "approval": {
       "requiredReviewers": 0,
       "allowSelfApproval": true,
-      "requireCodeowners": false
+      "requireCodeowners": false,
+      "method": "session",
+      "audit": "local"
     },
     "guardrails": {
       "scope": "project"
@@ -25,6 +27,20 @@
         "enabled": false,
         "name": "ai-assisted"
       }
+    },
+    "riskPolicy": {
+      "R0": "automatic",
+      "R1": "automatic",
+      "R2": "explicit-authorization",
+      "R3": "dedicated-confirmation"
+    },
+    "deployment": {
+      "development": "automatic",
+      "staging": "explicit-authorization",
+      "production": "explicit-authorization",
+      "requireRollback": true,
+      "requireHealthCheck": true,
+      "requireArtifactChecksum": true
     }
   },
   "apps": [],
