@@ -24,7 +24,9 @@ description: Use when creating a new project from scratch, setting up a new repo
 
 ## 审批接入
 
-区分 Skills 安装范围和项目授权模式。从可信源运行 `bash scripts/gov approval --repo "$project" validate`。旧项目须按旧规则先获批，保留业务配置和必过项，按模板增量合并策略、审批脚本、工作流与操作说明。先在隔离副本验证，禁止用新策略自批。个人模式验证一次确认和范围变化拒绝，团队模式核对真实负责人、最新 PR、远端必过项与环境保护，使用 audit-remote 逐分支复查。无法访问远端时只报告本地验证。
+新 personal 仓保留稳定入口和 mode，通用权限由可信设备全局治理提供。旧个人仓按旧规则一次迁移，保留项目约束、验证与非审批配置。team 单独维护快照和审批工具，只有团队仓合并 approval、riskPolicy、deployment。
+
+区分 Skills 安装范围和项目授权模式。从可信源运行 `bash scripts/gov approval --repo "$project" validate`。旧项目须按旧规则先获批，保留业务配置和必过项，按目标模式增量合并，个人不复制团队审批工具。先在隔离副本验证，禁止用新策略自批。个人模式验证一次确认和范围变化拒绝，团队模式核对真实负责人、最新 PR、远端必过项与环境保护，使用 audit-remote 逐分支复查。无法访问远端时只报告本地验证。
 
 ## 交付记录
 

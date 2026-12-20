@@ -56,6 +56,8 @@ def validate(raw):
     require(isinstance(cfg, dict) and isinstance(cfg.get("governance"), dict), "Missing governance")
     gov = cfg["governance"]
     expected = policy(gov.get("mode"))
+    if gov["mode"] == "personal" and not (set(gov) - {"mode", "commitCheck", "guardrails", "metrics"}):
+        return {**gov, **expected}
     require(isinstance(gov.get("approval"), dict), "Missing approval")
     count = gov["approval"].get("requiredReviewers")
     require(type(count) is int and (1 <= count <= 6 if gov["mode"] == "team" else count == 0),
@@ -101,6 +103,8 @@ def assess(base, head=None):
         require(git("merge-base", base, head).decode().strip() == base, "Update branch before review")
     current = blob(head, CONFIG) if head else Path(CONFIG).read_bytes()
     proposed = validate(current)
+    require(not (gov["mode"] == "team" and proposed["mode"] != "team"),
+            "Team governance cannot be downgraded by a candidate change")
     names = paths("diff", "--no-renames", "--name-only", "-z", base, *([head] if head else []), "--")
     if not head:
         names |= paths("ls-files", "--others", "--exclude-standard", "-z")

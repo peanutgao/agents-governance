@@ -153,10 +153,10 @@ bash scripts/gov check author --print-policy # Inspect commit-author & AI-disclo
 
 ## Project Governance Kit / 项目级治理脚手架
 
-Scaffold a self-contained governance setup for any language (works for Antigravity, WorkBuddy, ZCode, Codex, Cursor, Claude Code, Copilot without installing this repo):
+Personal projects use the trusted device baseline. Team projects are self-contained and work without a global installation.
 
 ```bash
-# Single-app project (default: --mode personal; switch to --mode team anytime in governance.config.json)
+# Single-app project (default: --mode personal; use --mode team for independent governance)
 bash scripts/gov project init --target /path/to/project --project-name MyProject
 bash scripts/gov project init --target /path/to/team-project --project-name TeamProject --mode team
 
@@ -191,7 +191,7 @@ GitHub teams can also call this repo's [reusable-governance-gate.yml](.github/wo
 ### Syncing `AI-GOVERNANCE.md` Snapshots / 同步治理快照
 
 ```bash
-bash scripts/gov project sync --root /path/to/workspace          # Regenerate snapshots
+bash scripts/gov project sync --root /path/to/workspace          # Refresh team snapshots, check personal entry
 bash scripts/gov project sync --check --root /path/to/workspace  # Check only (offline-safe)
 ```
 
@@ -222,7 +222,11 @@ Reference architecture guides (read on demand, not injected into global context)
 
 ## 分级审批
 
-按[项目审批操作说明](templates/project/kit/docs/approval.md)执行。新项目通过 project init --mode personal 或 team 生成完整策略。已有项目先按旧规则批准升级，再对照同模式的新模板合并 governance 中的 approval、riskPolicy、deployment，保留原项目设置与更严格的审核人数。project sync 仅更新公共快照。另核对项目入口、审批工具、工作流和 CODEOWNERS。切换团队模式须验证分支保护与发布环境。Skills 安装模式不授予项目权限。
+个人项目只声明 `"governance": {"mode": "personal"}`。稳定入口 [personal.md](templates/project/personal.md) 保持项目链接有效，不复制审批脚本、审批工作流或版本化规则。每台设备完成可信全局分发后，重新打开会话即可使用新规则。业务契约、项目验证器、Spec 同步、提交归属、CI 和更严格的安全要求仍在仓内。全局规则或工具缺失时停止敏感动作。
+
+团队项目按[独立审批说明](templates/project/kit/docs/approval.md)运行，自带完整快照、审批配置和工作流。切换模式前按原规则取得审批，先用目标模式初始化空目录并对比差异，单独评审配置和门禁，保留已有项目约束。禁止仅改 mode。个人旧仓须一次性迁移到稳定入口，审核旧策略后移除通用审批副本，保留 commitCheck、metrics、guardrails 等项目设置。project sync 不自动迁移，遇旧个人配置会中止，混合目录可用 --repos 指定团队仓。无配置旧仓沿用快照兼容行为，不授予个人权限。
+
+个人项目在可信治理仓运行下列命令。确认与结果记录参见[审批工具说明](templates/project/kit/docs/approval.md)，将项目脚本入口换成下方全局入口。
 
 ```bash
 bash scripts/gov approval --repo "$project" validate

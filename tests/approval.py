@@ -24,11 +24,24 @@ class Policy(unittest.TestCase):
                     return proc.stdout
 
                 def check(*args, ok=True):
-                    return run(a.sys.executable, "-I", str(root / "scripts/governance/approval.py"),
+                    tool = (kit if mode == "personal" else root) / "scripts/governance/approval.py"
+                    return run(a.sys.executable, "-I", str(tool),
                                *args, ok=ok)
                 run(a.sys.executable, str(kit.parents[2] / "scripts/internal/init_project_governance.py"),
                     "--target", tmp, "--project-name", "Fixture", "--mode", mode)
                 self.assertEqual(check("validate").strip(), mode)
+                for name in ["docs/approval.md", ".github/workflows/approval.yml",
+                             ".github/workflows/release-approval.yml", "scripts/governance/approval.py"]:
+                    self.assertEqual((root / name).is_file(), mode == "team", name)
+                entry = (root / "AI-GOVERNANCE.md").read_text(encoding="utf-8")
+                workflow = (root / ".github/workflows/ai-governance.yml").read_text(encoding="utf-8")
+                self.assertEqual("baseline-version:" in entry, mode == "team")
+                self.assertEqual("approval.py validate" in workflow, mode == "team")
+                self.assertIn("verify.sh check-v1", workflow)
+                self.assertIn("run-ci-gate.sh", workflow)
+                if mode == "personal":
+                    self.assertEqual(json.loads((root / "governance.config.json").read_bytes())["governance"],
+                                     {"mode": "personal"})
                 run("git", "init", "-q")
                 migration = root / "db/migration/V1.sql"
                 migration.parent.mkdir(parents=True)

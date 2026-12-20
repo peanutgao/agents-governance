@@ -515,7 +515,32 @@ def main(argv: List[str]) -> int:
         gov_cfg = cfg.setdefault("governance", {})
         sys.path.insert(0, str(kit_dir / "scripts/governance"))
         from approval import policy
-        gov_cfg.update(policy(mode))
+        if mode == "team":
+            gov_cfg.update(policy(mode))
+        else:
+            cfg["governance"] = {"mode": "personal"}
+            if any(safe_dest(target, rel).exists() for rel in ("AI-GOVERNANCE.md", *governance_snapshot.TEAM_FILES)):
+                raise ValueError("已有治理入口或审批组件，请按原规则迁移，不能直接初始化个人模式。")
+            for rel in governance_snapshot.TEAM_FILES:
+                del files[rel]
+            workflow = ".github/workflows/ai-governance.yml"
+            files[workflow] = files[workflow].replace(
+                b"          python3 -I scripts/governance/approval.py validate\n",
+                b"""          python3 -I - <<'PYTHON'
+          import json
+          with open("governance.config.json", encoding="utf-8") as config:
+              policy = json.load(config)["governance"]
+          if policy.get("mode") != "personal" or set(policy) - {"mode", "commitCheck", "guardrails", "metrics"}:
+              raise SystemExit("Review and install the independent team policy first")
+          PYTHON
+""")
+            files["AGENTS.md"] = files["AGENTS.md"].decode().replace(
+                "9. [分级审批](docs/approval.md)\n", "").replace(
+                "按 `AI-GOVERNANCE.md` §11", "按全局验证规则").replace(
+                "公共工程治理基线", "个人全局治理入口").replace(
+                "公共红线以 `AI-GOVERNANCE.md` 为准", "公共红线遵守设备全局规则").encode()
+            stack = "docs/architecture/tech-stack.md"
+            files[stack] = files[stack].decode().replace("`AI-GOVERNANCE.md` §13", "全局规则").encode()
         if app_entries:
             cfg["layout"] = "monorepo"
             cfg["apps"] = app_entries
@@ -528,7 +553,8 @@ def main(argv: List[str]) -> int:
                 files.update(render_app_files(project_name, str(entry["root"])))
 
         files["governance.config.json"] = (json.dumps(cfg, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-        files["AI-GOVERNANCE.md"] = governance_snapshot.render(repo_dir / "templates/project/AI-GOVERNANCE.md", version)
+        files["AI-GOVERNANCE.md"] = (governance_snapshot.personal_entry() if mode == "personal" else
+                                     governance_snapshot.render(repo_dir / "templates/project/AI-GOVERNANCE.md", version))
         files["scripts/governance/check-commit-attribution.sh"] = to_lf(
             (repo_dir / "scripts" / "check-commit-attribution.sh").read_bytes()
         )

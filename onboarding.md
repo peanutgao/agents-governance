@@ -101,6 +101,8 @@ bash scripts/gov skills rollback            # Roll back Skills snapshot / 回滚
 
 ## Working in a Project / 进入项目仓库
 
+Personal projects use device-wide governance. Reopen the client after trusted distribution. Team projects carry their own baseline and approval checks. A skill installation mode cannot change the project mode.
+
 Read the project's own entry file first (`AGENTS.md`), then follow its links to `AI-GOVERNANCE.md`, `governance.config.json`, `governance.verify.json`, Specs, and Contracts:
 
 ```bash

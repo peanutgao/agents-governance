@@ -348,6 +348,37 @@ else
   failures=$((failures + 1))
 fi
 
+mixed="$TEST_ROOT/mixed"
+mkdir -p "$mixed"
+for profile in personal team; do
+  bash "$GOV" project init --target "$mixed/$profile" --mode "$profile" >/dev/null
+done
+entry="$mixed/personal/AI-GOVERNANCE.md"
+cmp "$ROOT_DIR/templates/project/personal.md" "$entry"
+bash "$SCRIPT" --root "$mixed" --repos personal,team >/dev/null
+bash "$SCRIPT" --check --root "$mixed" --repos personal,team >/dev/null
+cmp "$ROOT_DIR/templates/project/personal.md" "$entry"
+grep -Fq "> baseline-version: $version" "$mixed/team/AI-GOVERNANCE.md"
+bash "$GOV" project status --target "$mixed/personal" >"$TEST_ROOT/status"
+if grep -Fq 'scripts/governance/approval.py' "$TEST_ROOT/status"; then
+  echo 'FAIL personal upgrade offered independent approval script' >&2
+  exit 1
+fi
+cp "$mixed/team/AI-GOVERNANCE.md" "$TEST_ROOT/before"
+cp "$mixed/personal/governance.config.json" "$mixed/team/governance.config.json"
+if bash "$SCRIPT" --root "$mixed" --repos team >/dev/null 2>&1; then
+  echo 'FAIL automatic downgrade' >&2
+  exit 1
+fi
+cmp "$TEST_ROOT/before" "$mixed/team/AI-GOVERNANCE.md"
+printf '%s\n' '{"governance":{"mode":"personal","approval":{"requiredReviewers":1}}}' > "$mixed/personal/governance.config.json"
+if bash "$SCRIPT" --root "$mixed" --repos personal >/dev/null 2>&1; then
+  echo 'FAIL legacy personal silently migrated' >&2
+  exit 1
+fi
+cmp "$ROOT_DIR/templates/project/personal.md" "$entry"
+echo 'PASS mixed profiles and legacy downgrade protection'
+
 if (( failures > 0 )); then
   printf '%d sync-project-governance checks failed.\n' "$failures" >&2
   exit 1

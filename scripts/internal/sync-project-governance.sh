@@ -188,6 +188,7 @@ PY
 }
 
 snapshot_existed=()
+repo_kinds=()
 for repo in "${REPOS[@]}"; do
   repo_path="$TARGET_ROOT/$repo"
   if [[ -f "$repo_path/AI-GOVERNANCE.md" ]]; then
@@ -195,7 +196,11 @@ for repo in "${REPOS[@]}"; do
   else
     snapshot_existed+=(0)
   fi
-  validate_snapshot "$repo_path"
+  kind="$("$py_cmd" -B -X utf8 "$SNAPSHOT" "$repo_path" --kind)"
+  repo_kinds+=("$kind")
+  if [[ "$kind" != personal ]]; then
+    validate_snapshot "$repo_path"
+  fi
 done
 
 if [[ "$real_repositories" == 1 ]]; then
@@ -250,6 +255,12 @@ mismatch=0
 for i in "${!REPOS[@]}"; do
   repo_path="$TARGET_ROOT/${REPOS[$i]}"
   dest="$repo_path/AI-GOVERNANCE.md"
+  kind="$("$py_cmd" -B -X utf8 "$SNAPSHOT" "$repo_path" --kind)"
+  [[ "$kind" == "${repo_kinds[$i]}" ]] || { echo "治理模式已变，停止同步" >&2; exit 1; }
+  if [[ "$kind" == personal ]]; then
+    printf '✓ %s 使用设备全局治理，保留入口\n' "$repo_path"
+    continue
+  fi
   if [[ "$mode" == "check" ]]; then
     if [[ ! -f "$dest" ]]; then
       printf '不一致: %s 不存在\n' "$dest" >&2
@@ -264,6 +275,7 @@ for i in "${!REPOS[@]}"; do
     staged_file="$(mktemp "$repo_path/.governance.XXXXXX")"
     cp -p "$tmp_dir/final.md" "$staged_file"
     validate_snapshot "$repo_path"
+    [[ "$("$py_cmd" -B -X utf8 "$SNAPSHOT" "$repo_path" --kind)" == "$kind" ]] || exit 1
     if [[ "${snapshot_existed[$i]}" == 0 ]]; then
       publish_new_snapshot "$staged_file" "$dest"
     elif [[ -f "$dest" ]]; then

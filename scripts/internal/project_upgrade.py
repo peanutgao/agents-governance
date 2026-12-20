@@ -39,13 +39,19 @@ def baseline_files(target):
     files = {}
     for rel, src in sources.items():
         files[rel] = ipg.to_lf(src.read_bytes())
-    for rel in ("scripts/governance/approval.py", ".github/workflows/approval.yml", ".github/workflows/release-approval.yml", "docs/approval.md"):
-        files[rel] = ipg.to_lf((kit_dir / rel).read_bytes())
-    rendered = ipg.governance_snapshot.render(
-        REPO / "templates/project/AI-GOVERNANCE.md",
-        ipg.read_version(REPO),
-    )
-    files["AI-GOVERNANCE.md"] = rendered if isinstance(rendered, bytes) else rendered.encode("utf-8")
+    kind = ipg.governance_snapshot.project_kind(target)
+    if kind == "personal":
+        for rel in ipg.governance_snapshot.TEAM_FILES:
+            if (target / rel).exists():
+                print(f"发现随仓审批组件，需按原规则单独评审迁移: {rel}")
+        files["AI-GOVERNANCE.md"] = ipg.governance_snapshot.personal_entry()
+    elif kind == "legacy-personal":
+        print("旧个人项目：保留旧门禁，须按原有授权完成一次迁移。")
+    else:
+        for rel in ipg.governance_snapshot.TEAM_FILES:
+            files[rel] = ipg.to_lf((kit_dir / rel).read_bytes())
+        files["AI-GOVERNANCE.md"] = ipg.governance_snapshot.render(
+            REPO / "templates/project/AI-GOVERNANCE.md", ipg.read_version(REPO))
     files["scripts/governance/check-commit-attribution.sh"] = ipg.to_lf(
         (REPO / "scripts/check-commit-attribution.sh").read_bytes()
     )
