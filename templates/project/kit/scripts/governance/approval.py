@@ -125,8 +125,11 @@ def assess(base, head=None):
 
 def verify_restore(base, filename, checksum):
     path = Path(filename)
-    require(SQL.search(filename) and path.suffix == ".sql" and not path.is_absolute()
-            and ".." not in path.parts and path.resolve() == Path.cwd() / path, "Invalid migration path")
+    # Windows may expose the current directory through a short (8.3) alias.
+    root = Path.cwd().resolve(strict=True)
+    require(SQL.search(path.as_posix()) and path.suffix == ".sql" and not path.anchor
+            and ".." not in path.parts and path.resolve(strict=True) == root / path,
+            "Invalid migration path")
     data = blob(base, path.as_posix())
     require(data == blob("HEAD", path.as_posix()) and hashlib.sha256(data).hexdigest() == checksum,
             "Published bytes do not match HEAD and verified release digest")

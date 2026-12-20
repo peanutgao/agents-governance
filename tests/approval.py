@@ -18,7 +18,8 @@ class Policy(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 def run(*args, ok=True):
-                    proc = a.subprocess.run(args, cwd=root, capture_output=True, text=True)
+                    proc = a.subprocess.run(args, cwd=root, capture_output=True, encoding="utf-8", errors="replace",
+                                            env=dict(os.environ, PYTHONUTF8="1"))
                     self.assertEqual(proc.returncode == 0, ok, proc.stderr)
                     return proc.stdout
 
@@ -49,6 +50,15 @@ class Policy(unittest.TestCase):
                 check("plan", ok=False)
                 self.assertIn("R1 restore eligible", check("check-restore", "HEAD", "db/migration/V1.sql", digest))
                 check("check-restore", "HEAD", "db/migration/V1.sql", "0" * 64, ok=False)
+                check("check-restore", "HEAD", "db/../db/migration/V1.sql", digest, ok=False)
+                check("check-restore", "HEAD", str(migration), digest, ok=False)
+                if os.name == "nt":
+                    self.assertIn("R1 restore eligible", check("check-restore", "HEAD", str(migration.relative_to(root)), digest))
+                else:
+                    original = migration.with_name("original.sql")
+                    migration.rename(original)
+                    migration.symlink_to(original)
+                    check("check-restore", "HEAD", "db/migration/V1.sql", digest, ok=False)
 
     def test_profiles(self):
         for mode in ("personal", "team"):
