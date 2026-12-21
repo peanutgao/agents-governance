@@ -132,6 +132,7 @@ usage() {
                                                 可移植构建与验证调度（本机单槽 / 远端 CI）
   test                                          运行治理仓全部隔离测试套件
   help | -h | --help                            显示本帮助
+  --update / --status / --version 等             对应子命令的别名（如 gov --update）
 USAGE
 }
 
@@ -165,6 +166,17 @@ fi
 
 cmd="$1"
 shift
+
+# 顶层长选项别名：gov --update 等价于 gov update。
+case "$cmd" in
+  --install) cmd="install" ;;
+  --update) cmd="update" ;;
+  --status) cmd="status" ;;
+  --version) cmd="version" ;;
+  --doctor) cmd="doctor" ;;
+  --repair) cmd="repair" ;;
+  --rollback) cmd="rollback" ;;
+esac
 
 case "$cmd" in
   -h|--help|help)
@@ -204,7 +216,12 @@ case "$cmd" in
     (( install_overwrite == 0 )) || deploy_args+=(--overwrite-all)
     # 统一事务：规则分发 + Skills + 清理 + 验收在 deploy.py 内编排，
     # 失败时逆序补偿，installation.json 为整机状态真相源。
-    "$PY_CMD" "$INTERNAL_DIR/deploy.py" "${deploy_args[@]}" || return $?
+    # bash 3.2（macOS 默认）在 set -u 下展开空数组会报 unbound variable，须先判空。
+    if (( ${#deploy_args[@]} > 0 )); then
+      "$PY_CMD" "$INTERNAL_DIR/deploy.py" "${deploy_args[@]}" || return $?
+    else
+      "$PY_CMD" "$INTERNAL_DIR/deploy.py" || return $?
+    fi
     printf 'Claude 官方最佳实践建议复查历史宽泛授权。只读预览：bash scripts/gov claude\n'
     if [[ -t 0 && -t 1 ]] && read -r -p '现在检查用户配置并逐项询问是否移除？[y/N] ' answer; then
       case "$answer" in

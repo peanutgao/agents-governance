@@ -56,6 +56,8 @@ esac
 "$py_cmd" -B "$ROOT_DIR/tests/claude_settings.py"
 expect_code install-help 0 bash "$GOV" install --help
 expect_code update-help 0 bash "$GOV" update --help
+expect_code update-alias-help 0 bash "$GOV" --update --help
+expect_code status-alias-help 0 bash "$GOV" --status --help
 expect_code distribute-help 0 bash "$GOV" distribute --help
 expect_code check-help 0 bash "$GOV" check --help
 expect_code check-all-help 0 bash "$GOV" check all --help
@@ -141,6 +143,76 @@ if bash "$GOV" project init --target "$dry_dir" --dry-run >"$TEST_ROOT/dry-init.
 else
   fail route-project-init-dry-run
   cat "$TEST_ROOT/dry-init.out" >&2 || true
+fi
+
+# 5. install 参数展开回归：bash 3.2 + set -u 下空数组 "${deploy_args[@]}" 曾报 unbound variable。
+#    用隔离 fixture + stub deploy.py 记录实际收到的参数，不触碰真实 HOME。
+fixture="$TEST_ROOT/gov-install-fixture"
+mkdir -p "$fixture/scripts/internal" "$fixture/templates/project/kit/scripts/governance"
+cp "$GOV" "$fixture/scripts/gov"
+cp "$ROOT_DIR/templates/project/kit/scripts/governance/_python.sh" \
+  "$fixture/templates/project/kit/scripts/governance/_python.sh"
+cat >"$fixture/scripts/internal/deploy.py" <<'STUB'
+import os
+import sys
+from pathlib import Path
+
+out = os.environ.get("GOV_TEST_ARGS_OUT", "")
+if out:
+    Path(out).write_text("\n".join(sys.argv[1:]), encoding="utf-8")
+STUB
+
+args_out="$TEST_ROOT/install-noargs-args.out"
+if GOV_TEST_ARGS_OUT="$args_out" bash "$fixture/scripts/gov" install \
+    >"$TEST_ROOT/install-noargs.out" 2>&1 &&
+  [[ ! -s "$args_out" ]] &&
+  ! grep -q 'unbound variable' "$TEST_ROOT/install-noargs.out"; then
+  pass install-no-args
+else
+  fail install-no-args
+  cat "$TEST_ROOT/install-noargs.out" >&2 || true
+fi
+
+args_out="$TEST_ROOT/install-with-args-args.out"
+if GOV_TEST_ARGS_OUT="$args_out" bash "$fixture/scripts/gov" install --mode team --overwrite-all \
+    >"$TEST_ROOT/install-with-args.out" 2>&1 &&
+  [[ "$(cat "$args_out")" == $'--mode\nteam\n--overwrite-all' ]]; then
+  pass install-with-args
+else
+  fail install-with-args
+  cat "$TEST_ROOT/install-with-args.out" >&2 || true
+fi
+
+# 6. 稳定命令入口：隔离 HOME 下安装、PATH 幂等、安装记录优先于旧 bootstrap 目录。
+launcher_home="$TEST_ROOT/launcher-home"
+mkdir -p "$launcher_home"
+if AGENTS_GOVERNANCE_TEST_HOME="$launcher_home" SHELL=/bin/zsh \
+    bash "$ROOT_DIR/scripts/internal/install-gov-launcher.sh" >/dev/null 2>&1 &&
+  [[ -f "$launcher_home/.local/bin/gov" ]] &&
+  grep -q '\.local/bin' "$launcher_home/.zshrc"; then
+  pass launcher-install
+else
+  fail launcher-install
+fi
+
+profile_lines="$(wc -l <"$launcher_home/.zshrc" | tr -d '[:space:]')"
+if AGENTS_GOVERNANCE_TEST_HOME="$launcher_home" SHELL=/bin/zsh \
+    bash "$ROOT_DIR/scripts/internal/install-gov-launcher.sh" >/dev/null 2>&1 &&
+  [[ "$(wc -l <"$launcher_home/.zshrc" | tr -d '[:space:]')" == "$profile_lines" ]]; then
+  pass launcher-path-idempotent
+else
+  fail launcher-path-idempotent
+fi
+
+mkdir -p "$launcher_home/.local/share/agents-governance/bootstrap/repo/scripts" \
+  "$launcher_home/.local/state/agents-governance"
+printf '#!/usr/bin/env bash\nprintf old\n' >"$launcher_home/.local/share/agents-governance/bootstrap/repo/scripts/gov"
+printf '{"repo":"%s"}\n' "$ROOT_DIR" >"$launcher_home/.local/state/agents-governance/installation.json"
+launcher_out="$(AGENTS_GOVERNANCE_TEST_HOME="$launcher_home" bash "$ROOT_DIR/scripts/internal/gov-launcher.sh" --update --help 2>&1)"
+if [[ "$launcher_out" == *'gov update'* ]]; then
+  pass launcher-repo-precedence
+else
+  fail launcher-repo-precedence "$launcher_out"
 fi
 
 if (( failures > 0 )); then

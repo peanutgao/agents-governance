@@ -14,6 +14,7 @@ SUITES=(
   tests/check-rule-paths.sh
   tests/check-bootstrap.sh
   tests/check-gov-cli.sh
+  tests/gov-node.sh
   tests/release-meta.sh
   tests/deploy.sh
   tests/distribute.sh

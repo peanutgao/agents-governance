@@ -142,6 +142,12 @@ def main():
         if code != 0:
             return compensate(code, args.mode, dist_changed, "verify-distribute")
 
+        # 稳定命令入口属于便利性安装，失败不回滚已完成的分发与 Skills。
+        write_state("in-progress", mode=args.mode, stage="launcher",
+                    installed_before=installed_before, distribute_changed=dist_changed)
+        if run(["bash", str(INTERNAL / "install-gov-launcher.sh")]) != 0:
+            print("警告: 稳定 gov 命令入口安装失败，可手动运行 bash scripts/internal/install-gov-launcher.sh。", file=sys.stderr)
+
         write_state("complete", mode=args.mode, stage="done",
                     installed_before=installed_before, distribute_changed=dist_changed)
         print("==> 整机安装验收通过。")

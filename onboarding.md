@@ -20,7 +20,7 @@ Paste the block below into your terminal (verifies SHA-256 before running):
   else
     digest="$(shasum -a 256 < "$launcher")" || exit 1
   fi
-  [ "${digest%% *}" = 46aa84802771b1b2748a8ddf40f96fc4259abd5de87fe67be1e073df2ec429ba ] || { echo 'Launcher checksum mismatch / 启动器摘要不匹配' >&2; exit 1; }
+  [ "${digest%% *}" = 84b03bc978b3d20347906fc59ee911e9e323617c60cab30d21ccaf0d759b7e46 ] || { echo 'Launcher checksum mismatch / 启动器摘要不匹配' >&2; exit 1; }
   bash "$launcher"
 )
 ```
@@ -34,7 +34,7 @@ $stage = New-Item -ItemType Directory -ErrorAction Stop -Path (Join-Path ([Syste
 $launcher = Join-Path $stage.FullName "bootstrap.ps1"
 try {
     Invoke-WebRequest -UseBasicParsing -ErrorAction Stop -Uri "https://raw.githubusercontent.com/peanutgao/agents-governance/main/scripts/bootstrap.ps1" -OutFile $launcher
-    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $launcher -ErrorAction Stop).Hash -ne '9d3387b6d1f37ea19aa181c8796115721b8025479fd6d6829c9325a6e22597f0') {
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $launcher -ErrorAction Stop).Hash -ne 'e5b61f01768433ad72c9631cb05b9d68bf68bb2ca19e7c83d3416ff5587a69a8') {
         throw "Launcher checksum mismatch"
     }
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher
@@ -58,6 +58,10 @@ If you already cloned the repo and have Git + Python ≥ 3.9, run directly from 
 bash scripts/gov install                       # Personal mode (default)
 bash scripts/gov install --mode team           # Team mode (core + team Skills)
 ```
+
+If Node >= 18 is available, run the same commands from the repo root with `npx gov install [--mode team]` instead. This uses the Node router in `bin/gov.js`; the bash entry above stays available on machines without Node.
+
+`install` installs a stable `gov` launcher into `~/.local/bin` and adds it to your shell PATH if missing. Open a new terminal and you can run `gov --update` from any directory.
 
 ## Installed Files / 本机部署产物
 

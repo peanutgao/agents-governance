@@ -1,0 +1,30 @@
+{
+  "name": "agents-governance",
+  "version": "3.16.0",
+  "description": "个人全局 AI 开发约束与治理 CLI",
+  "license": "UNLICENSED",
+  "bin": {
+    "gov": "bin/gov.js"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "templates/",
+    "tests/",
+    "skills/",
+    "global/",
+    "docs/",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "onboarding.md",
+    "VERSION"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "gov": "node bin/gov.js",
+    "test": "node bin/gov.js test"
+  }
+}

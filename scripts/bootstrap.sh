@@ -166,25 +166,8 @@ print(best[1])
   umask "$orig_umask"
   bash "$checkout/scripts/gov" install
 
-  # 安装稳定命令入口：仅在目标不存在，或确认是先前由本方案写入的入口时更新。
-  # 不覆盖用户已有的同名 gov 命令。
-  local bin_dir="$HOME/.local/bin"
-  local entry="$bin_dir/gov"
-  local template="$checkout/scripts/internal/gov-launcher.sh"
-  [[ -f "$template" ]] || return 0
-  if [[ -e "$entry" || -L "$entry" ]]; then
-    if ! grep -q '稳定命令入口' "$entry" 2>/dev/null; then
-      printf '提示: %s 已存在且非本方案入口，已跳过安装（可手动改用 scripts/gov）。\n' "$entry"
-      return 0
-    fi
-  fi
-  mkdir -p "$bin_dir"
-  local tmp_entry
-  tmp_entry="$(mktemp "$bin_dir/.gov.XXXXXX")"
-  cp "$template" "$tmp_entry"
-  chmod 755 "$tmp_entry"
-  mv -f "$tmp_entry" "$entry"
-  printf '已安装稳定命令入口: %s（新终端任意目录可执行 gov）\n' "$entry"
+  # 安装稳定命令入口并确保 PATH 生效（与 deploy 共用同一实现）。
+  bash "$checkout/scripts/internal/install-gov-launcher.sh"
 }
 
 main "$@"

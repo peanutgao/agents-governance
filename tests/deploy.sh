@@ -30,6 +30,8 @@ make_fixture() {
   cp "$ROOT_DIR/scripts/internal/deploy.py" "$repo/scripts/internal/deploy.py"
   cp "$ROOT_DIR/scripts/internal/skills.py" "$repo/scripts/internal/skills.py"
   cp "$ROOT_DIR/scripts/internal/skills_store.py" "$repo/scripts/internal/skills_store.py"
+  cp "$ROOT_DIR/scripts/internal/gov-launcher.sh" "$repo/scripts/internal/gov-launcher.sh"
+  cp "$ROOT_DIR/scripts/internal/install-gov-launcher.sh" "$repo/scripts/internal/install-gov-launcher.sh"
   # stub distribute：模拟规则分发 + 写 .gov-version + 快照目录，便于聚焦事务编排本身。
   cat >"$repo/scripts/internal/distribute.sh" <<'STUB'
 #!/usr/bin/env bash
@@ -73,6 +75,7 @@ grep -q '"status": "complete"' "$state" && pass installation-complete || fail in
 grep -q '"version": "1.0.0"' "$state" && pass installation-version || fail installation-version "$(cat "$state")"
 [[ -f "$home/.codex/.gov-version" ]] && pass rules-installed || fail rules-installed
 [[ -d "$home/.agents/skills/demo" ]] && pass skills-installed || fail skills-installed
+[[ -f "$home/.local/bin/gov" ]] && pass gov-launcher-installed || fail gov-launcher-installed
 
 # installation.json 记录渠道字段结构（供 gov status 消费）。
 python3 -B - "$state" <<'PY' || fail installation-schema "invalid json"

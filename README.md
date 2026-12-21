@@ -55,7 +55,9 @@ templates/project/AI-GOVERNANCE.md     # Portable project governance snapshot te
 templates/project/kit/                 # Language-agnostic project kit (includes .claude/settings.json guardrails)
 templates/org/                         # Team org-level managed guardrails & OTel templates (via MDM)
 skills/                                # Tiered global Skills manifest (core / team / personal) & local skills
-scripts/gov                            # Unified CLI (install / claude / distribute / skills / check / project / verify / test)
+scripts/gov                            # Unified CLI, bash entry (no Node required)
+bin/gov.js                             # Same CLI via npx (Node >= 18), Node router + existing internals
+package.json                           # npx bin mapping ("gov" -> bin/gov.js)
 scripts/bootstrap.sh                   # macOS / Linux one-command bootstrapper
 scripts/bootstrap.ps1                  # Windows PowerShell native bootstrapper
 scripts/check-commit-attribution.sh    # Standalone commit-author & AI-disclosure checker
@@ -114,6 +116,10 @@ bash scripts/gov update [--version main|latest|vX.Y.Z] [--mode <mode>] [--check-
 bash scripts/gov distribute --check          # Verify installed copies match repo / 校验本机副本
 bash scripts/gov distribute --list-targets   # List target paths only / 只看目标清单
 ```
+
+With Node >= 18, the same commands can be run from the repo root via `npx gov ...` (for example `npx gov install --mode team`). `bin/gov.js` parses and validates arguments in Node, then calls the same internal scripts as `scripts/gov`; the bash entry remains the no-Node fallback.
+
+`install` also places a stable `gov` launcher in `~/.local/bin` and adds that directory to your shell PATH when needed. From a new terminal you can then run `gov --update`, `gov status`, or `gov install --mode team` from any directory.
 
 `gov install` runs a single deployment transaction (rules + Skills + retired cleanup + verification) tracked in `installation.json` under the device state directory; on failure it compensates in reverse order. By default existing hand-edited / non-managed Skills are **kept and reported**; pass `--overwrite-all` to take them over explicitly. `gov status` is the source of truth for whether the whole device is installed, not `.gov-version` alone.
 
