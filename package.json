@@ -1,6 +1,6 @@
 {
   "name": "agents-governance",
-  "version": "3.16.0",
+  "version": "3.17.0",
   "description": "个人全局 AI 开发约束与治理 CLI",
   "license": "UNLICENSED",
   "bin": {

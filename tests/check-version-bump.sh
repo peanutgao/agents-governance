@@ -37,6 +37,7 @@ make_fixture() {
   printf 'baseline distributor\n' >"$repo/scripts/internal/distribute.sh"
   printf 'baseline bootstrap\n' >"$repo/scripts/bootstrap.sh"
   cp "$ROOT_DIR/scripts/gov" "$repo/scripts/gov"
+  cp -R "$ROOT_DIR/bin" "$repo/bin"
   cp "$CHECKER" "$repo/scripts/internal/check-version-bump.sh"
   cp "$ROOT_DIR/scripts/internal/check-rule-paths.sh" "$repo/scripts/internal/check-rule-paths.sh"
   printf 'baseline tests\n' >"$repo/tests/placeholder.sh"

@@ -71,10 +71,6 @@
       "digest": "3489387d87fa0b8667407f0b0e814de566d1eafcadd7ec38c23d988a90117264",
       "windowsDigest": "ddb05cc5ac1c7107b47517f8c116d6f01dbf4646050c3338069b4e445f63b247"
     },
-    "evaluate-business-value": {
-      "tier": "personal",
-      "type": "local"
-    },
     "animate": {
       "tier": "personal",
       "type": "github",
@@ -244,28 +240,59 @@
     },
     "ys-ai-change-flow": {
       "tier": "core",
-      "type": "local",
-      "upstream": "https://github.com/peanutgao/agents-governance"
+      "type": "github",
+      "repo": "peanutgao/ys-agent-skills",
+      "path": "skills/ys-ai-change-flow",
+      "commit": "2a5372a13076fdcc613d6b85a2b03a98260b60c9",
+      "digest": "334e4378dd4cc259a4f7683217250ca9da4c23bd77cbff374739e192025fe2e5"
     },
     "ys-project-governance": {
       "tier": "core",
-      "type": "local"
+      "type": "github",
+      "repo": "peanutgao/ys-agent-skills",
+      "path": "skills/ys-project-governance",
+      "commit": "2a5372a13076fdcc613d6b85a2b03a98260b60c9",
+      "digest": "2c58bfdb4fabb906f6c8bbce3e32aaad0465b0cfeba349ab8b7043289bd4d839"
     },
     "ys-doc-check": {
       "tier": "core",
-      "type": "local"
+      "type": "github",
+      "repo": "peanutgao/ys-agent-skills",
+      "path": "skills/ys-doc-check",
+      "commit": "2a5372a13076fdcc613d6b85a2b03a98260b60c9",
+      "digest": "20b8be1cc4e25158d61f681481c7bc1d532eb50d2ea80ab6a4b8ee9371f8e7ab"
     },
-    "ys-ui-discipline": {
+    "ys-ui-text-discipline": {
       "tier": "core",
-      "type": "local"
+      "type": "github",
+      "repo": "peanutgao/ys-agent-skills",
+      "path": "skills/ys-ui-text-discipline",
+      "commit": "2a5372a13076fdcc613d6b85a2b03a98260b60c9",
+      "digest": "a8183e9d956311dcbb6358c8eb6f36f0c88614e07d90d591b324c83448865d01"
     },
     "ys-code-audit": {
       "tier": "core",
-      "type": "local"
+      "type": "github",
+      "repo": "peanutgao/ys-agent-skills",
+      "path": "skills/ys-code-audit",
+      "commit": "2a5372a13076fdcc613d6b85a2b03a98260b60c9",
+      "digest": "8227b85ecbf6f10d76da0054d450afa078c3b77b230c4ec7d1437cc449df048c"
     },
-    "continuity-transitions": {
+    "ys-evaluate-business-value": {
       "tier": "personal",
-      "type": "local"
+      "type": "github",
+      "repo": "peanutgao/ys-agent-skills",
+      "path": "skills/ys-evaluate-business-value",
+      "commit": "2a5372a13076fdcc613d6b85a2b03a98260b60c9",
+      "digest": "2350f205626967dc4073d57eaf6a529975758277b10b99f557f172cfdffd210e"
+    },
+    "ys-ui-transition": {
+      "tier": "personal",
+      "type": "github",
+      "repo": "peanutgao/ys-agent-skills",
+      "path": "skills/ys-ui-transition",
+      "commit": "2a5372a13076fdcc613d6b85a2b03a98260b60c9",
+      "digest": "b9fb8e3e741f9f71a205d69531f83a140ce8e5715f358386fb58da9cf5b0c7bc"
     }
   }
 }

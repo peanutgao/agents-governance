@@ -164,7 +164,8 @@ print(best[1])
 
   # 恢复调用方原有 umask，避免把 077 权限泄露给下游分发的共享入口（如 OrbStack work/CLAUDE.md）。
   umask "$orig_umask"
-  bash "$checkout/scripts/gov" install
+  command -v node >/dev/null 2>&1 || fail "需要 Node >= 18 运行 gov CLI（当前 PATH 中未找到 node）。"
+  node "$checkout/bin/gov.js" install
 
   # 安装稳定命令入口并确保 PATH 生效（与 deploy 共用同一实现）。
   bash "$checkout/scripts/internal/install-gov-launcher.sh"

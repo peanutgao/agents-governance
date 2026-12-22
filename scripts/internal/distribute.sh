@@ -17,6 +17,13 @@
 #   6. 绝不触碰 settings.json / settings.local.json / 个人 memory / auth / token
 set -euo pipefail
 
+# 开发模式：从工作树分发，跳过提交/版本/远端门禁，且必须写到隔离 HOME。
+DEV_MODE=0
+if [[ "${1:-}" == "--dev" ]]; then
+  DEV_MODE=1
+  shift
+fi
+
 _self="${BASH_SOURCE[0]:-}"
 [[ -f "$_self" ]] || _self="$0"
 REPO_DIR="$(cd "$(dirname "$_self")/../.." && pwd)"
@@ -31,6 +38,25 @@ case "$(uname -s)" in
     DEVICE_HOME="${DEVICE_HOME%/}"
     ;;
 esac
+if [[ "$DEV_MODE" == 1 ]]; then
+  host_home="$DEVICE_HOME"
+  dev_state="$host_home/.local/state/agents-governance/dev-home"
+  dev_home="${AGENTS_GOVERNANCE_TEST_HOME:-}"
+  if [[ -z "$dev_home" && -f "$dev_state" ]]; then
+    dev_home="$(tr -d '[:space:]' < "$dev_state")"
+  fi
+  if [[ -z "$dev_home" ]]; then
+    dev_home="$host_home/.local/state/agents-governance/dev-sandbox"
+  fi
+  if [[ "$dev_home" != /* ]]; then
+    printf '错误: 开发模式隔离目录必须是绝对路径。\n' >&2
+    exit 1
+  fi
+  mkdir -p "$dev_home"
+  DEVICE_HOME="${dev_home%/}"
+  mkdir -p "$host_home/.local/state/agents-governance"
+  printf '%s\n' "$DEVICE_HOME" >"$dev_state"
+fi
 TMP_BASE="${TMPDIR:-/tmp}"
 TMP_BASE="${TMP_BASE%/}"
 PREFIX="$DEVICE_HOME/.codex"
@@ -93,6 +119,17 @@ GEMINI_DIR="$DEVICE_HOME/.gemini"
 DSH_DIR="$(resolve_target_dir "${DSH_HOME:-}" "$DEVICE_HOME/.dsh" "DSH_HOME")"
 WORKBUDDY_DIR="$(resolve_target_dir "${WORKBUDDY_CONFIG_DIR:-}" "$DEVICE_HOME/.workbuddy-ai" "WORKBUDDY_CONFIG_DIR")"
 WORKBUDDY_RULE_PATH="$WORKBUDDY_DIR/rules/$WORKBUDDY_RULE_NAME"
+
+# 可选的 agent 选择：AGENTS_GOVERNANCE_AGENTS 逗号分隔；未设置表示全部。
+AGENTS_FILTER="${AGENTS_GOVERNANCE_AGENTS:-}"
+agent_selected() {
+  local id="$1"
+  [[ -z "$AGENTS_FILTER" ]] && return 0
+  case ",$AGENTS_FILTER," in
+    *",$id,"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
 ZCODE_DIR="$(resolve_target_dir "${ZCODE_HOME:-}" "$DEVICE_HOME/.zcode" "ZCODE_HOME")"
 
 # 可选：虚拟机（如 OrbStack）只共享宿主机某个工作目录时，VM 内的 AI 工具读不到宿主机
@@ -117,23 +154,22 @@ COPY_SOURCES=(
   "global/AGENTS.md|$PREFIX/AGENTS.md"
   "scripts/check-commit-attribution.sh|$PREFIX/check-commit-attribution.sh"
   "scripts/internal/verify.py|$PREFIX/gov-verify.py"
-  # Copilot CLI 的个人级指令只认这个文件名，不读 AGENTS.md，因此单独分发一份内容副本。
-  "global/AGENTS.md|$COPILOT_DIR/copilot-instructions.md"
 )
+# Copilot CLI 的个人级指令只认这个文件名，不读 AGENTS.md，因此单独分发一份内容副本。
+agent_selected copilot && COPY_SOURCES+=("global/AGENTS.md|$COPILOT_DIR/copilot-instructions.md")
 [[ -z "$SHARED_WORK_CLAUDE" ]] || COPY_SOURCES+=("global/AGENTS.md|$SHARED_WORK_CLAUDE")
 
-LINK_TARGETS=(
-  "$CLAUDE_DIR/CLAUDE.md|Claude Code"
-  "$PI_AGENT_DIR/AGENTS.md|pi"
-  "$OMP_AGENT_DIR/AGENTS.md|omp"
-  "$OPENCODE_DIR/AGENTS.md|opencode"
-  "$DSH_DIR/AGENTS.md|DeepSeek Harness"
-  "$COMMANDCODE_DIR/AGENTS.md|commandcode"
-  "$ZED_DIR/AGENTS.md|Zed"
-  "$AMP_DIR/AGENTS.md|Amp"
-  "$GEMINI_DIR/AGENTS.md|Antigravity"
-  "$ZCODE_DIR/AGENTS.md|ZCode"
-)
+LINK_TARGETS=()
+agent_selected claude-code && LINK_TARGETS+=("$CLAUDE_DIR/CLAUDE.md|Claude Code")
+agent_selected pi && LINK_TARGETS+=("$PI_AGENT_DIR/AGENTS.md|pi")
+agent_selected omp && LINK_TARGETS+=("$OMP_AGENT_DIR/AGENTS.md|omp")
+agent_selected opencode && LINK_TARGETS+=("$OPENCODE_DIR/AGENTS.md|opencode")
+agent_selected dsh && LINK_TARGETS+=("$DSH_DIR/AGENTS.md|DeepSeek Harness")
+agent_selected command-code && LINK_TARGETS+=("$COMMANDCODE_DIR/AGENTS.md|commandcode")
+agent_selected zed && LINK_TARGETS+=("$ZED_DIR/AGENTS.md|Zed")
+agent_selected amp && LINK_TARGETS+=("$AMP_DIR/AGENTS.md|Amp")
+agent_selected antigravity && LINK_TARGETS+=("$GEMINI_DIR/AGENTS.md|Antigravity")
+agent_selected zcode && LINK_TARGETS+=("$ZCODE_DIR/AGENTS.md|ZCode")
 
 if [[ "$native_windows" == 1 ]]; then
   for entry in "${LINK_TARGETS[@]}"; do
@@ -257,7 +293,7 @@ preflight() (
       validate_target "${entry%|*}" 1 || return 1
     done
   fi
-  validate_target "$WORKBUDDY_RULE_PATH" 0 &&
+  ( ! agent_selected workbuddy-ai || validate_target "$WORKBUDDY_RULE_PATH" 0 ) &&
     validate_target "$PREFIX/.gov-version" 0 &&
     validate_parent "$BACKUP_ROOT/manifest" || return 1
   if [[ "$native_windows" == 1 ]]; then
@@ -357,12 +393,14 @@ check_installed() {
 
   check_tmp="$(mktemp "$TMP_BASE/agents-governance-check.XXXXXX")"
   workbuddy_rule_content >"$check_tmp"
-  if [[ ! -f "$WORKBUDDY_RULE_PATH" ]]; then
-    printf '缺失  %s\n' "$WORKBUDDY_RULE_PATH" >&2
-    drifts=$((drifts + 1))
-  elif ! cmp -s "$check_tmp" "$WORKBUDDY_RULE_PATH"; then
-    printf '不一致 %s  ←  global/AGENTS.md + frontmatter\n' "$WORKBUDDY_RULE_PATH" >&2
-    drifts=$((drifts + 1))
+  if agent_selected workbuddy-ai; then
+    if [[ ! -f "$WORKBUDDY_RULE_PATH" ]]; then
+      printf '缺失  %s\n' "$WORKBUDDY_RULE_PATH" >&2
+      drifts=$((drifts + 1))
+    elif ! cmp -s "$check_tmp" "$WORKBUDDY_RULE_PATH"; then
+      printf '不一致 %s  ←  global/AGENTS.md + frontmatter\n' "$WORKBUDDY_RULE_PATH" >&2
+      drifts=$((drifts + 1))
+    fi
   fi
   rm -f "$check_tmp"
   check_tmp=
@@ -780,18 +818,30 @@ main() {
   printf '==> agents-governance 个人全局基线分发\n'
 
   preflight
-  local release_commit
-  release_commit="$(git -C "$REPO_DIR" rev-parse HEAD)"
-  bash "$REPO_DIR/scripts/internal/check-version-bump.sh"
-  run_local_checks
-  check_remote_freshness
-  if [[ "$(git -C "$REPO_DIR" rev-parse HEAD)" != "$release_commit" ]]; then
-    printf '错误: 治理仓提交在验证期间发生变化，请重新运行。\n' >&2
-    return 1
+  local release_commit=""
+  if [[ "$DEV_MODE" == 1 ]]; then
+    printf '    ⚠️ 开发模式：分发工作树内容到 %s（跳过提交/版本/远端门禁）\n' "$DEVICE_HOME"
+  else
+    release_commit="$(git -C "$REPO_DIR" rev-parse HEAD)"
+    bash "$REPO_DIR/scripts/internal/check-version-bump.sh"
+    run_local_checks
+    check_remote_freshness
+    if [[ "$(git -C "$REPO_DIR" rev-parse HEAD)" != "$release_commit" ]]; then
+      printf '错误: 治理仓提交在验证期间发生变化，请重新运行。\n' >&2
+      return 1
+    fi
   fi
   release_root="$(mktemp -d "$TMP_BASE/agents-governance-release.XXXXXX")"
-  git -C "$REPO_DIR" archive "$release_commit" VERSION global scripts/check-commit-attribution.sh scripts/internal/verify.py |
-    tar -xf - -C "$release_root"
+  if [[ "$DEV_MODE" == 1 ]]; then
+    mkdir -p "$release_root/global" "$release_root/scripts/internal"
+    cp -R "$REPO_DIR/global/." "$release_root/global/"
+    cp "$REPO_DIR/VERSION" "$release_root/VERSION"
+    cp "$REPO_DIR/scripts/check-commit-attribution.sh" "$release_root/scripts/"
+    cp "$REPO_DIR/scripts/internal/verify.py" "$release_root/scripts/internal/"
+  else
+    git -C "$REPO_DIR" archive "$release_commit" VERSION global scripts/check-commit-attribution.sh scripts/internal/verify.py |
+      tar -xf - -C "$release_root"
+  fi
   GLOBAL_DIR="$release_root/global"
   VERSION_FILE="$release_root/VERSION"
   acquire_lock
@@ -848,7 +898,7 @@ main() {
     done
   fi
 
-  if [[ ! -f "$WORKBUDDY_RULE_PATH" ]] || ! cmp -s "$workbuddy_tmp" "$WORKBUDDY_RULE_PATH"; then
+  if agent_selected workbuddy-ai && { [[ ! -f "$WORKBUDDY_RULE_PATH" ]] || ! cmp -s "$workbuddy_tmp" "$WORKBUDDY_RULE_PATH"; }; then
     need_workbuddy=1
   fi
 

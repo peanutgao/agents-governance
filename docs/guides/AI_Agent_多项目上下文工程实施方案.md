@@ -1,6 +1,6 @@
 # 多项目 AI Agent 上下文工程：详细实施方案
 
-> 版本：1.1（已与 `agents-governance` 工具链对齐）｜日期：2026-11-24｜状态：通用实施蓝图（存量项目按 P0–P5 增量接入；新建项目可直接经本仓 [`scripts/gov`](../../scripts/gov)（`project init`）与 [`ys-project-governance`](../../skills/local/ys-project-governance/SKILL.md) 的新建项目流程落地）
+> 版本：1.1（已与 `agents-governance` 工具链对齐）｜日期：2026-11-24｜状态：通用实施蓝图（存量项目按 P0–P5 增量接入；新建项目可直接经本仓 [`scripts/gov`](../../scripts/gov)（`project init`）与 [`ys-project-governance`](https://github.com/peanutgao/ys-agent-skills/blob/main/skills/ys-project-governance/SKILL.md) 的新建项目流程落地）
 > 范围：前端、后端、移动端、单仓库、Monorepo、多仓库  
 > 目标 Agent：Codex、Claude Code、OpenCode、Cursor、GitHub Copilot、Antigravity、WorkBuddy、ZCode  
 > 设计目标：共享可信知识、按需检索、最小侵入、确定性防偏移门禁与可追溯验证；**不预设项目语言、目录或工具链**。
@@ -9,7 +9,7 @@
 
 **推荐主方案（区分新建项目与存量老项目）：**
 
-- **新建项目（单端 / 多端 Monorepo）**：优先按[六阶段建项流程](../../skills/local/ys-project-governance/references/new-project-stages.md)起盘，并用 `bash scripts/gov project init --target <project> [--apps ...]` 一键落盘精简 `AGENTS.md`（多端含路由表）、薄指针、`docs/{overview.md,contracts,specs,todos,adr,architecture/tech-stack.md}`（按需增设 `docs/generated/` 与 `docs/references/`）、`.github/CODEOWNERS` 及 `check-spec-sync.py`（支持可选 `moduleMappings` 与 `--audit-exempt`）+ `check-doc-links.py` + `check-commit-attribution.sh` 机械门禁。
+- **新建项目（单端 / 多端 Monorepo）**：优先按[六阶段建项流程](https://github.com/peanutgao/ys-agent-skills/blob/main/skills/ys-project-governance/references/new-project-stages.md)起盘，并用 `bash scripts/gov project init --target <project> [--apps ...]` 一键落盘精简 `AGENTS.md`（多端含路由表）、薄指针、`docs/{overview.md,contracts,specs,todos,adr,architecture/tech-stack.md}`（按需增设 `docs/generated/` 与 `docs/references/`）、`.github/CODEOWNERS` 及 `check-spec-sync.py`（支持可选 `moduleMappings` 与 `--audit-exempt`）+ `check-doc-links.py` + `check-commit-attribution.sh` 机械门禁。
 - **存量老项目 / 跨多仓库改造**：按本方案第 1 节先做 **P0 只读盘点**，最小侵入接入 `AGENTS.md` 与文档导航，不强行重排老仓目录。
 
 核心共同原则：
@@ -302,7 +302,7 @@ If a link or claim conflicts with current code, record the discrepancy.
 | 局部 UI 文案或简单局部修复 | 通常不涉及长期知识 | 不自动更新 |
 | 单纯格式化 | 通常不涉及 | 不自动更新 |
 
-**定期文档巡检（Doc Check）：** 建议每 1–2 周或里程碑收尾按 [`ys-doc-check`](../../skills/local/ys-doc-check/SKILL.md) 执行轻量巡检：运行 `check-doc-links.py` 校验链接与锚点、运行 `check-spec-sync.py --audit-exempt` 排查高频豁免盲区、将已完结 Todo 移入 `docs/todos/archive/`，并把反复出现的偏移模式升级为原生 Linter 规则而非堆文字。
+**定期文档巡检（Doc Check）：** 建议每 1–2 周或里程碑收尾按 [`ys-doc-check`](https://github.com/peanutgao/ys-agent-skills/blob/main/skills/ys-doc-check/SKILL.md) 执行轻量巡检：运行 `check-doc-links.py` 校验链接与锚点、运行 `check-spec-sync.py --audit-exempt` 排查高频豁免盲区、将已完结 Todo 移入 `docs/todos/archive/`，并把反复出现的偏移模式升级为原生 Linter 规则而非堆文字。
 
 ---
 

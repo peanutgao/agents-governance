@@ -50,6 +50,6 @@
 | 需求或方案深度澄清 | `grilling` |
 | 建项、设备/存量接入、老项目整理、跨仓治理 | `ys-project-governance` |
 | 文档巡检、Spec 保鲜、Todo 归档、豁免审计 | `ys-doc-check` |
-| 页面文案把关与冗余说明清理 | `ys-ui-discipline` |
+| 页面文案把关与冗余说明清理 | `ys-ui-text-discipline` |
 | 并发代码质量审计 | `ys-code-audit` |
 | 多方案设计与复杂任务拆解（可选） | `superpowers` |

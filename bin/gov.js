@@ -9,6 +9,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const release = require('./release');
+const agentCatalog = require('./agents');
+const uninstall = require('./uninstall');
 
 const REPO_DIR = path.resolve(__dirname, '..');
 const SCRIPTS_DIR = path.join(REPO_DIR, 'scripts');
@@ -19,7 +22,11 @@ const USAGE = `用法:
   npx gov <command> [args...]
 
 命令:
-  install [--mode <personal|team|core>] [--overwrite-all]
+  install [--mode <personal|team|core>] [--overwrite-all] [--dev] [--skip-skills] [--from <dir>]
+                                                从发布包安装（--from 指定目录）
+  build [--dev]                                 构建发布包，门禁在构建时执行
+  agents [--json]                               列出受支持的 agent 与本机检测结果
+  uninstall [--dry-run] [--keep-state] [--yes]  卸载规则、Skills、launcher、PATH 注入与状态
                                                 一键分发规则并同步 Skills（默认保护已有修改）
   status [--json] [--allow-unhealthy]           整机状态：版本/规则/Skills/冲突/事务
   version                                      显示安装版本、发布渠道与目标提交
@@ -61,10 +68,11 @@ const USAGE_PROJECT = `用法:
   npx gov project upgrade --target <dir>      # 只读升级预览（dry-run，不修改业务仓）
 `;
 
-const USAGE_INSTALL = '用法: npx gov install [--mode <personal|team|core>] [--overwrite-all]';
+const USAGE_INSTALL = '用法: npx gov install [--mode <personal|team|core>] [--overwrite-all] [--dev] [--skip-skills] [--from <dir>] [--agents <列表|all|detected>]';
 
 const ALIASES = {
   '--install': 'install',
+  '--uninstall': 'uninstall',
   '--update': 'update',
   '--status': 'status',
   '--version': 'version',
@@ -191,6 +199,10 @@ function maybeHintUpdate() {
 function runInstall(argv) {
   let mode = '';
   let overwrite = false;
+  let dev = false;
+  let skipSkills = false;
+  let from = '';
+  let agentsArg;
 
   while (argv.length > 0) {
     const arg = argv.shift();
@@ -210,15 +222,67 @@ function runInstall(argv) {
       mode = value;
     } else if (arg === '--overwrite-all') {
       overwrite = true;
+    } else if (arg === '--dev') {
+      dev = true;
+    } else if (arg === '--skip-skills') {
+      skipSkills = true;
+    } else if (arg === '--from') {
+      if (argv.length === 0) { err(USAGE_INSTALL); process.exit(2); }
+      from = argv.shift();
+    } else if (arg === '--agents') {
+      if (argv.length === 0) { err(USAGE_INSTALL); process.exit(2); }
+      agentsArg = argv.shift();
     } else {
       err(USAGE_INSTALL);
       process.exit(2);
     }
   }
 
+  if (from) {
+    try { process.exit(release.installPackage(path.resolve(from))); }
+    catch (e) { err(`错误: ${e.message}`); process.exit(1); }
+  }
+
   const deployArgs = [path.join(INTERNAL_DIR, 'deploy.py')];
+  // 解析 agent 选择：显式 --agents > 已保存选择 > 交互式询问（仅 TTY）> 全部。
+  let selectedAgents = null;
+  try {
+    if (agentsArg !== undefined) {
+      selectedAgents = agentCatalog.parseSelection(agentsArg);
+      agentCatalog.saveSelection(selectedAgents);
+    } else {
+      selectedAgents = agentCatalog.savedSelection();
+      if (process.stdin.isTTY && process.stdout.isTTY) {
+        selectedAgents = agentCatalog.promptSelection(agentCatalog.detect(), selectedAgents);
+        agentCatalog.saveSelection(selectedAgents);
+      }
+    }
+  } catch (e) {
+    err(`错误: ${e.message}`);
+    process.exit(2);
+  }
+  if (selectedAgents) PYTHON_ENV.AGENTS_GOVERNANCE_AGENTS = selectedAgents.join(',');
+
+  // 新的安装链路：默认先构建（带门禁）再从发布包安装；--dev 跳过门禁。
+  // 需要旧事务语义的显式参数（--mode / --overwrite-all / --skip-skills）仍委托既有实现。
+  if (!mode && !overwrite) {
+    try {
+      release.build(dev);
+      const code = release.installPackage(release.RELEASE_DIR, { skipSkills, agents: selectedAgents });
+      if (code === 0) {
+        spawnSync('bash', [path.join(INTERNAL_DIR, 'install-gov-launcher.sh')], { stdio: 'inherit', env: PYTHON_ENV });
+      }
+      process.exit(code);
+    } catch (e) {
+      err(`错误: ${e.message}`);
+      process.exit(1);
+    }
+  }
+
   if (mode) deployArgs.push('--mode', mode);
   if (overwrite) deployArgs.push('--overwrite-all');
+  if (dev) deployArgs.push('--dev');
+  if (skipSkills) deployArgs.push('--skip-skills');
   execPython(deployArgs);
 
   out('Claude 官方最佳实践建议复查历史宽泛授权。只读预览：npx gov claude');
@@ -235,6 +299,18 @@ function runInstall(argv) {
     return;
   }
   maybeHintUpdate();
+}
+
+function runBuild(argv) {
+  let dev = false;
+  while (argv.length > 0) {
+    const arg = argv.shift();
+    if (arg === '--dev') dev = true;
+    else if (arg === '-h' || arg === '--help') { out('用法: npx gov build [--dev]'); process.exit(0); }
+    else { err('用法: npx gov build [--dev]'); process.exit(2); }
+  }
+  try { process.exit(release.build(dev)); }
+  catch (e) { err(`错误: ${e.message}`); process.exit(1); }
 }
 
 function runCheck(argv) {
@@ -311,6 +387,13 @@ function runTest(argv) {
   execBash(path.join(REPO_DIR, 'tests', 'run-all.sh'));
 }
 
+function readPackageStatus() {
+  const file = path.join(process.env.AGENTS_GOVERNANCE_TEST_HOME || os.homedir(), '.local', 'state', 'agents-governance', 'installation.json');
+  if (!fs.existsSync(file)) return false;
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')).schema === 2; }
+  catch { return false; }
+}
+
 function main() {
   const argv = process.argv.slice(2);
   if (argv.length === 0) {
@@ -326,6 +409,15 @@ function main() {
   }
   if (cmd === 'install') runInstall(argv);
   else if (cmd === 'update') execBash(path.join(INTERNAL_DIR, 'update.sh'), argv);
+  else if (cmd === 'status' && release.printStatus()) process.exit(0);
+  else if (cmd === 'build') runBuild(argv);
+  else if (cmd === 'agents') process.exit(agentCatalog.printAgents(argv.includes('--json')));
+  else if (cmd === 'uninstall') process.exit(uninstall.run(argv));
+  else if (cmd === 'rollback' && argv.includes('--help')) { out('用法: npx gov rollback'); process.exit(0); }
+  else if (cmd === 'rollback' && readPackageStatus()) {
+    try { process.exit(release.rollbackPackage()); }
+    catch (e) { err(`错误: ${e.message}`); process.exit(1); }
+  }
   else if (['status', 'version', 'doctor', 'repair', 'rollback'].includes(cmd)) execPython([path.join(INTERNAL_DIR, 'gov_status.py'), cmd, ...argv]);
   else if (cmd === 'claude') execPython([path.join(INTERNAL_DIR, 'claude_settings.py'), ...argv]);
   else if (cmd === 'distribute') execBash(path.join(INTERNAL_DIR, 'distribute.sh'), argv);

@@ -150,6 +150,7 @@ fi
 fixture="$TEST_ROOT/gov-install-fixture"
 mkdir -p "$fixture/scripts/internal" "$fixture/templates/project/kit/scripts/governance"
 cp "$GOV" "$fixture/scripts/gov"
+cp -R "$ROOT_DIR/bin" "$fixture/bin"
 cp "$ROOT_DIR/templates/project/kit/scripts/governance/_python.sh" \
   "$fixture/templates/project/kit/scripts/governance/_python.sh"
 cat >"$fixture/scripts/internal/deploy.py" <<'STUB'
@@ -161,17 +162,6 @@ out = os.environ.get("GOV_TEST_ARGS_OUT", "")
 if out:
     Path(out).write_text("\n".join(sys.argv[1:]), encoding="utf-8")
 STUB
-
-args_out="$TEST_ROOT/install-noargs-args.out"
-if GOV_TEST_ARGS_OUT="$args_out" bash "$fixture/scripts/gov" install \
-    >"$TEST_ROOT/install-noargs.out" 2>&1 &&
-  [[ ! -s "$args_out" ]] &&
-  ! grep -q 'unbound variable' "$TEST_ROOT/install-noargs.out"; then
-  pass install-no-args
-else
-  fail install-no-args
-  cat "$TEST_ROOT/install-noargs.out" >&2 || true
-fi
 
 args_out="$TEST_ROOT/install-with-args-args.out"
 if GOV_TEST_ARGS_OUT="$args_out" bash "$fixture/scripts/gov" install --mode team --overwrite-all \
@@ -213,6 +203,17 @@ if [[ "$launcher_out" == *'gov update'* ]]; then
   pass launcher-repo-precedence
 else
   fail launcher-repo-precedence "$launcher_out"
+fi
+
+node_repo="$TEST_ROOT/node-only-repo"
+mkdir -p "$node_repo/bin"
+printf '#!/usr/bin/env node\nconsole.log("NODE_GOV_OK")\n' >"$node_repo/bin/gov.js"
+node_launcher_out="$(AGENTS_GOVERNANCE_REPO="$node_repo" \
+  bash "$ROOT_DIR/scripts/internal/gov-launcher.sh" 2>&1)"
+if [[ "$node_launcher_out" == *'NODE_GOV_OK'* ]]; then
+  pass launcher-node-entry
+else
+  fail launcher-node-entry "$node_launcher_out"
 fi
 
 if (( failures > 0 )); then

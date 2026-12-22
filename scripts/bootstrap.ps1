@@ -110,7 +110,7 @@ try {
     if (!$launcher) {
         $launcher = Join-Path $temporary 'bootstrap.sh'
         Invoke-WebRequest -UseBasicParsing -TimeoutSec 120 -Uri "$source/bootstrap.sh" -OutFile $launcher
-        if ((Get-FileHash -Algorithm SHA256 -LiteralPath $launcher).Hash -ne '84b03bc978b3d20347906fc59ee911e9e323617c60cab30d21ccaf0d759b7e46') {
+        if ((Get-FileHash -Algorithm SHA256 -LiteralPath $launcher).Hash -ne '6b920d75aad2e5a078e6417781c4f748c4d9ba69e504e5c787d3d849cd19d9bf') {
             throw 'Bootstrap script checksum mismatch.'
         }
     }

@@ -11,6 +11,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP_BASE="${TMPDIR:-/tmp}"
 TMP_BASE="${TMP_BASE%/}"
 TEST_ROOT="$(mktemp -d "$TMP_BASE/agents-governance-distribute.XXXXXX")"
+TEST_ROOT="$(cd "$TEST_ROOT" && pwd -P)"
 native_windows=0
 case "$(uname -s)" in
   MINGW*|MSYS*)
@@ -61,6 +62,7 @@ make_fixture() {
   printf 'project template\n' >"$repo/templates/project/AI-GOVERNANCE.md"
   printf 'project sync\n' >"$repo/scripts/internal/sync-project-governance.sh"
   cp "$ROOT_DIR/scripts/gov" "$repo/scripts/gov"
+  cp -R "$ROOT_DIR/bin" "$repo/bin"
   cp "$ROOT_DIR/scripts/internal/check-version-bump.sh" "$repo/scripts/internal/check-version-bump.sh"
   cp "$ROOT_DIR/scripts/internal/check-rule-paths.sh" "$repo/scripts/internal/check-rule-paths.sh"
   cp "$ROOT_DIR/scripts/internal/distribute.sh" "$repo/scripts/internal/distribute.sh"
@@ -649,6 +651,42 @@ if with_home "$pin_home" env AGENTS_GOVERNANCE_PINNED_TAG=v9.9.9 bash "$pin_repo
   failures=$((failures + 1))
 else
   printf 'PASS pinned-tag-missing-tag-fails-closed\n'
+fi
+
+# 16. 开发模式：未提交的工作树改动也能分发到隔离 HOME；缺少隔离目录时必须失败关闭。
+dev_repo="$(make_fixture dev-mode)"
+dev_home="$TEST_ROOT/dev-mode/home"
+mkdir -p "$dev_home"
+printf 'global rules dev\n' >>"$dev_repo/global/AGENTS.md"
+if with_home "$dev_home" env AGENTS_GOVERNANCE_TEST_HOME="$dev_home" \
+    bash "$dev_repo/scripts/gov" distribute --dev >"$TEST_ROOT/dev-mode.out" 2>&1 &&
+  grep -q 'global rules dev' "$dev_home/.codex/AGENTS.md"; then
+  printf 'PASS dev-mode-distributes-working-tree\n'
+else
+  printf 'FAIL dev-mode-distributes-working-tree\n' >&2
+  cat "$TEST_ROOT/dev-mode.out" >&2 || true
+  failures=$((failures + 1))
+fi
+
+if with_home "$dev_home" env -u AGENTS_GOVERNANCE_TEST_HOME \
+    bash "$dev_repo/scripts/gov" distribute --dev >"$TEST_ROOT/dev-mode-remember.out" 2>&1; then
+  printf 'PASS dev-mode-remembers-isolated-home\n'
+else
+  printf 'FAIL dev-mode-remembers-isolated-home\n' >&2
+  cat "$TEST_ROOT/dev-mode-remember.out" >&2 || true
+  failures=$((failures + 1))
+fi
+
+dev_guard_home="$TEST_ROOT/dev-guard-home"
+mkdir -p "$dev_guard_home"
+if with_home "$dev_guard_home" env -u AGENTS_GOVERNANCE_TEST_HOME \
+    bash "$dev_repo/scripts/gov" distribute --dev >"$TEST_ROOT/dev-mode-default.out" 2>&1 &&
+  [[ -f "$dev_guard_home/.local/state/agents-governance/dev-sandbox/.codex/AGENTS.md" ]]; then
+  printf 'PASS dev-mode-defaults-to-sandbox\n'
+else
+  printf 'FAIL dev-mode-defaults-to-sandbox\n' >&2
+  cat "$TEST_ROOT/dev-mode-default.out" >&2 || true
+  failures=$((failures + 1))
 fi
 
 if (( failures > 0 )); then

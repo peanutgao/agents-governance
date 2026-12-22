@@ -55,7 +55,7 @@ templates/project/AI-GOVERNANCE.md     # Portable project governance snapshot te
 templates/project/kit/                 # Language-agnostic project kit (includes .claude/settings.json guardrails)
 templates/org/                         # Team org-level managed guardrails & OTel templates (via MDM)
 skills/                                # Tiered global Skills manifest (core / team / personal) & local skills
-scripts/gov                            # Unified CLI, bash entry (no Node required)
+bin/gov.js                             # Unified CLI (Node >= 18); scripts/gov is a forwarding shim
 bin/gov.js                             # Same CLI via npx (Node >= 18), Node router + existing internals
 package.json                           # npx bin mapping ("gov" -> bin/gov.js)
 scripts/bootstrap.sh                   # macOS / Linux one-command bootstrapper
@@ -119,7 +119,11 @@ bash scripts/gov distribute --list-targets   # List target paths only / 只看�
 
 With Node >= 18, the same commands can be run from the repo root via `npx gov ...` (for example `npx gov install --mode team`). `bin/gov.js` parses and validates arguments in Node, then calls the same internal scripts as `scripts/gov`; the bash entry remains the no-Node fallback.
 
-`install` also places a stable `gov` launcher in `~/.local/bin` and adds that directory to your shell PATH when needed. From a new terminal you can then run `gov --update`, `gov status`, or `gov install --mode team` from any directory.
+`install` also places a stable `gov` launcher on your PATH, adding its directory to your shell configuration when needed. From a new terminal you can then run `gov --update`, `gov status`, or `gov install --mode team` from any directory.
+
+Run `npx gov agents` to see supported agents and which ones are detected on this machine, then `npx gov install --agents claude-code,codex` to install only to the ones you choose.
+
+For development, `npx gov install --dev` distributes the working tree into an isolated home instead of the committed tree and skips the commit/version/remote gates. It writes to an isolated sandbox under your home by default; set `AGENTS_GOVERNANCE_TEST_HOME` to use a different one, and that choice is remembered. It never touches real global rules; `--skip-skills` is optional and skips upstream Skill downloads when offline.
 
 `gov install` runs a single deployment transaction (rules + Skills + retired cleanup + verification) tracked in `installation.json` under the device state directory; on failure it compensates in reverse order. By default existing hand-edited / non-managed Skills are **kept and reported**; pass `--overwrite-all` to take them over explicitly. `gov status` is the source of truth for whether the whole device is installed, not `.gov-version` alone.
 
@@ -149,12 +153,12 @@ bash scripts/gov check author --print-policy # Inspect commit-author & AI-disclo
 
 | Scenario / 场景 | Loaded Skill / 加载 |
 |---|---|
-| L2 changes, non-obvious bugs, requirement gates, independent review | [`ys-ai-change-flow`](skills/local/ys-ai-change-flow/SKILL.md) |
+| L2 changes, non-obvious bugs, requirement gates, independent review | `ys-ai-change-flow` |
 | Unclear requirements or design trade-offs | [`grilling`](skills/local/grilling/SKILL.md) |
-| New project setup, legacy onboarding, cross-repo governance | [`ys-project-governance`](skills/local/ys-project-governance/SKILL.md) |
-| Periodic doc checks, Spec drift, Todo archiving, rule cleanup | [`ys-doc-check`](skills/local/ys-doc-check/SKILL.md) |
-| Minimal UI copy discipline and redundant text cleanup | [`ys-ui-discipline`](skills/local/ys-ui-discipline/SKILL.md) |
-| Parallel read-only code quality audit | [`ys-code-audit`](skills/local/ys-code-audit/SKILL.md) |
+| New project setup, legacy onboarding, cross-repo governance | `ys-project-governance` |
+| Periodic doc checks, Spec drift, Todo archiving, rule cleanup | `ys-doc-check` |
+| Minimal UI copy discipline and redundant text cleanup | `ys-ui-text-discipline` |
+| Parallel read-only code quality audit | `ys-code-audit` |
 | Routine L0 / L1 work | Only `global/AGENTS.md` |
 
 ## Project Governance Kit / 项目级治理脚手架
@@ -219,7 +223,7 @@ bash scripts/gov project verify --target /path/to/project [--replace-verifier]
 
 ## Modifying & Testing This Repo / 修改与测试
 
-1. Edit rules (`global/AGENTS.md`, `templates/project/AI-GOVERNANCE.md`, `skills/local/ys-ai-change-flow/`) or scripts.
+1. Edit rules (`global/AGENTS.md`, `templates/project/AI-GOVERNANCE.md`, `peanutgao/ys-agent-skills`) or scripts.
 2. Bump `VERSION` (strict SemVer).
 3. Run `bash scripts/gov test` (runs all 11 isolated suites in `tests/run-all.sh`).
 4. Commit and push; update other devices via `git pull --ff-only && bash scripts/gov install`.

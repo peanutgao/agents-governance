@@ -2,5 +2,8 @@
 __pycache__/
 *.pyc
 
+# 发布包是构建产物，由 gov build 生成，不入仓。
+dist/
+
 # WorkBuddy 工作区与个人 memory 数据仅留本机，不入公开仓。
 .workbuddy-ai/

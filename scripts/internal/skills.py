@@ -321,6 +321,20 @@ def extract_archive(archive, repo, commit, skill_paths, checkout):
             destination.chmod(0o755 if member.mode & 0o111 else 0o644)
 
 
+def github_token():
+    for name in ("GH_TOKEN", "GITHUB_TOKEN"):
+        token = os.environ.get(name, "").strip()
+        if token:
+            return token
+    try:
+        result = subprocess.run(
+            ["gh", "auth", "token"], capture_output=True, text=True, timeout=10, check=False
+        )
+    except Exception:
+        return ""
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
 def extract_release(repo, commit, skill_paths, checkout, proxy):
     archive = checkout.parent / "source.tar.gz"
     url = f"https://codeload.github.com/{repo}/tar.gz/{commit}"
@@ -331,6 +345,9 @@ def extract_release(repo, commit, skill_paths, checkout, proxy):
     ]
     if proxy:
         command.extend(["--proxy", proxy])
+    token = github_token()
+    if token:
+        command.extend(["-H", f"Authorization: Bearer {token}"])
     attempts = 3
     last_error = None
     for attempt in range(1, attempts + 1):
@@ -367,8 +384,16 @@ def expand_config_path(raw, device):
     return device / expanded
 
 
+def active_targets():
+    raw = os.environ.get("AGENTS_GOVERNANCE_AGENTS", "").strip()
+    if not raw:
+        return TARGETS
+    allowed = {part.strip() for part in raw.split(",") if part.strip()}
+    return {tool: spec for tool, spec in TARGETS.items() if tool in allowed}
+
+
 def roots_for(device, isolated):
-    for tool, (env, default, suffix) in TARGETS.items():
+    for tool, (env, default, suffix) in active_targets().items():
         override = os.environ.get(env) if env and not isolated else None
         if override:
             expanded = Path(override).expanduser()

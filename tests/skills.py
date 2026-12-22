@@ -92,6 +92,10 @@ class SkillsTest(unittest.TestCase):
     def target(self, directory, name=NAME):
         return self.home / directory / name
 
+    def test_github_token_prefers_env_over_gh(self):
+        with patch.dict(os.environ, {"GH_TOKEN": "env-token"}, clear=False):
+            self.assertEqual(skills_mod.github_token(), "env-token")
+
     def test_real_manifest_and_local_skills_are_valid(self):
         loaded = skills_mod.load_skills()
         names = {skill.name for skill in loaded}
@@ -99,7 +103,9 @@ class SkillsTest(unittest.TestCase):
         self.assertIn("ys-ai-change-flow", names)
         self.assertIn("ys-project-governance", names)
         self.assertIn("ys-doc-check", names)
-        self.assertIn("ys-ui-discipline", names)
+        self.assertIn("ys-ui-text-discipline", names)
+        self.assertIn("ys-ui-transition", names)
+        self.assertIn("ys-evaluate-business-value", names)
         self.assertIn("ys-code-audit", names)
         self.assertNotIn("new-project-bootstrap", names)
         self.assertNotIn("project-governance", names)
@@ -676,6 +682,7 @@ class SkillsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             checkout = Path(tmp) / "checkout"
             with patch.object(skills_mod.subprocess, "run", side_effect=fake_run), \
+                 patch.object(skills_mod, "github_token", return_value=""), \
                  patch.object(skills_mod.time, "sleep") as sleep_mock, \
                  patch.object(skills_mod, "extract_archive") as extract_mock:
                 skills_mod.extract_release("owner/demo", commit, {"skills/demo"}, checkout, None)
@@ -687,7 +694,8 @@ class SkillsTest(unittest.TestCase):
             with patch.object(
                 skills_mod.subprocess, "run",
                 return_value=subprocess.CompletedProcess(["curl"], 22),
-            ) as run_mock, patch.object(skills_mod.time, "sleep") as sleep_mock:
+            ) as run_mock, patch.object(skills_mod.time, "sleep") as sleep_mock, \
+                 patch.object(skills_mod, "github_token", return_value=""):
                 with self.assertRaisesRegex(ValueError, r"curl 22"):
                     skills_mod.extract_release("owner/demo", commit, {"skills/demo"}, checkout, None)
             self.assertEqual(run_mock.call_count, 1)

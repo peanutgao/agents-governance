@@ -63,6 +63,29 @@ def snapshot_names():
     return {p.name for p in root.iterdir() if p.is_dir() and not p.is_symlink() and p.name[:1].isdigit()}
 
 
+def dev_home_state_path():
+    # 记录在真实 HOME，隔离目录本身不含这份指针。
+    return Path.home() / ".local" / "state" / "agents-governance" / "dev-home"
+
+
+def default_dev_home():
+    # 默认沙箱在真实 HOME 之下，但所有写入都落在它的 .codex 等子目录，与真实全局配置隔离。
+    return Path.home() / ".local" / "state" / "agents-governance" / "dev-sandbox"
+
+
+def resolve_dev_home():
+    override = os.environ.get("AGENTS_GOVERNANCE_TEST_HOME", "")
+    if override:
+        return override
+    try:
+        saved = dev_home_state_path().read_text(encoding="utf-8").strip()
+    except OSError:
+        saved = ""
+    if saved and saved.startswith("/") and Path(saved).is_dir():
+        return saved
+    return str(default_dev_home())
+
+
 def write_state(status, **extra):
     data = {
         "status": status,
@@ -79,9 +102,24 @@ def main():
     parser.add_argument("--mode", choices=("personal", "team", "core"))
     parser.add_argument("--overwrite-all", action="store_true")
     parser.add_argument("--skip-clean", action="store_true", help="update 流程自带 clean 时使用")
+    parser.add_argument("--dev", action="store_true", help="开发模式：分发工作树内容到隔离 HOME，跳过提交/版本/远端门禁")
+    parser.add_argument("--skip-skills", action="store_true", help="跳过 Skills 同步与退役清理（离线开发用）")
     args = parser.parse_args()
 
+    if args.dev:
+        dev_home = resolve_dev_home()
+        if not dev_home:
+            print("错误: 开发模式需要隔离目录：设置 AGENTS_GOVERNANCE_TEST_HOME，或先运行一次带该变量的 npx gov install --dev。", file=sys.stderr)
+            return 2
+        os.environ["AGENTS_GOVERNANCE_TEST_HOME"] = dev_home
+        state = dev_home_state_path()
+        state.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        state.write_text(f"{Path(dev_home).resolve()}\n", encoding="utf-8")
+
     state_root().mkdir(mode=0o700, parents=True, exist_ok=True)
+    dist_base = ["bash", str(INTERNAL / "distribute.sh")]
+    if args.dev:
+        dist_base.append("--dev")
     py = sys.executable
     installed_before = ""
     if gov_version_path().is_file():
@@ -99,7 +137,7 @@ def main():
         snaps_before = snapshot_names()
 
         # 阶段 1：规则分发。
-        code = run(["bash", str(INTERNAL / "distribute.sh")])
+        code = run(dist_base)
         if code != 0:
             write_state("failed", mode=args.mode, stage="distribute", exit=code)
             print("错误: 规则分发失败，未进入 Skills 阶段。", file=sys.stderr)
@@ -107,40 +145,41 @@ def main():
 
         dist_changed = bool(snapshot_names() - snaps_before)
 
-        # 阶段 2：Skills 同步（默认保护手改）。
-        write_state("in-progress", mode=args.mode, stage="skills",
-                    installed_before=installed_before, distribute_changed=dist_changed)
-        sync_cmd = [py, "-B", str(INTERNAL / "skills.py"), "sync"]
-        test_home = os.environ.get("AGENTS_GOVERNANCE_TEST_HOME", "")
-        if test_home:
-            sync_cmd.extend(["--home", test_home])
-        if args.overwrite_all:
-            sync_cmd.append("--overwrite-all")
-        else:
-            sync_cmd.append("--keep-conflicts")
-        if args.mode:
-            sync_cmd.extend(["--mode", args.mode])
-        code = run(sync_cmd)
-        if code != 0:
-            return compensate(code, args.mode, dist_changed, "skills-sync")
-
-        # 阶段 3：退役清理。
-        if not args.skip_clean:
-            write_state("in-progress", mode=args.mode, stage="clean",
+        if not args.skip_skills:
+            # 阶段 2：Skills 同步（默认保护手改）。
+            write_state("in-progress", mode=args.mode, stage="skills",
                         installed_before=installed_before, distribute_changed=dist_changed)
-            clean_cmd = [py, "-B", str(INTERNAL / "skills.py"), "clean"]
-            if os.environ.get("AGENTS_GOVERNANCE_TEST_HOME"):
-                clean_cmd.extend(["--home", os.environ["AGENTS_GOVERNANCE_TEST_HOME"]])
-            code = run(clean_cmd)
+            sync_cmd = [py, "-B", str(INTERNAL / "skills.py"), "sync"]
+            test_home = os.environ.get("AGENTS_GOVERNANCE_TEST_HOME", "")
+            if test_home:
+                sync_cmd.extend(["--home", test_home])
+            if args.overwrite_all:
+                sync_cmd.append("--overwrite-all")
+            else:
+                sync_cmd.append("--keep-conflicts")
+            if args.mode:
+                sync_cmd.extend(["--mode", args.mode])
+            code = run(sync_cmd)
             if code != 0:
-                return compensate(code, args.mode, dist_changed, "clean")
+                return compensate(code, args.mode, dist_changed, "skills-sync", args.dev)
+
+            # 阶段 3：退役清理。
+            if not args.skip_clean:
+                write_state("in-progress", mode=args.mode, stage="clean",
+                            installed_before=installed_before, distribute_changed=dist_changed)
+                clean_cmd = [py, "-B", str(INTERNAL / "skills.py"), "clean"]
+                if os.environ.get("AGENTS_GOVERNANCE_TEST_HOME"):
+                    clean_cmd.extend(["--home", os.environ["AGENTS_GOVERNANCE_TEST_HOME"]])
+                code = run(clean_cmd)
+                if code != 0:
+                    return compensate(code, args.mode, dist_changed, "clean", args.dev)
 
         # 验收。
         write_state("in-progress", mode=args.mode, stage="verify",
                     installed_before=installed_before, distribute_changed=dist_changed)
-        code = run(["bash", str(INTERNAL / "distribute.sh"), "--check"])
+        code = run(dist_base + ["--check"])
         if code != 0:
-            return compensate(code, args.mode, dist_changed, "verify-distribute")
+            return compensate(code, args.mode, dist_changed, "verify-distribute", args.dev)
 
         # 稳定命令入口属于便利性安装，失败不回滚已完成的分发与 Skills。
         write_state("in-progress", mode=args.mode, stage="launcher",
@@ -154,7 +193,7 @@ def main():
     return 0
 
 
-def compensate(code, mode, dist_changed, failed_stage):
+def compensate(code, mode, dist_changed, failed_stage, dev=False):
     print(f"错误: 部署在 {failed_stage} 阶段失败（exit {code}），开始逆序补偿。", file=sys.stderr)
     write_state("compensating", mode=mode, stage=failed_stage, exit=code)
     # Skills 事务有自身 pending/recover，先尝试回滚一次（若本次无变更则无副作用地报错，忽略）。
@@ -164,7 +203,10 @@ def compensate(code, mode, dist_changed, failed_stage):
     run(rb_cmd)
     # 仅当本次分发确实产生新快照时回滚规则，避免误回滚到更早的状态。
     if dist_changed:
-        run(["bash", str(INTERNAL / "distribute.sh"), "--rollback"])
+        dist_rollback = ["bash", str(INTERNAL / "distribute.sh")]
+        if dev:
+            dist_rollback.append("--dev")
+        run(dist_rollback + ["--rollback"])
     write_state("failed", mode=mode, stage=failed_stage, exit=code, compensated=True)
     return code
 

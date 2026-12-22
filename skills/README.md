@@ -14,7 +14,7 @@ bash scripts/gov skills rollback
 ```
 
 - **Tiered Modes / 分层模式 (`--mode` / `AGENTS_GOVERNANCE_MODE`)**: Each entry in [manifest.json](manifest.json) has a `tier`:
-  - `core`: governance essentials (`ys-ai-change-flow`, `grilling`, `code-review`, `ys-project-governance`, `ys-doc-check`, `ys-ui-discipline`, `ys-code-audit`)
+  - `core`: governance essentials (`ys-ai-change-flow`, `grilling`, `code-review`, `ys-project-governance`, `ys-doc-check`, `ys-ui-text-discipline`, `ys-code-audit`, `ys-ui-transition`, `ys-evaluate-business-value`)
   - `team`: shared engineering skills (`codebase-design`, `diagnosing-bugs`, `research`, `superpowers`, `frontend-design`)
   - `personal`: individual workflow & UI polish preferences
   - `--mode personal` (default) syncs all three tiers; `--mode team` syncs `core + team`; `--mode core` syncs `core` only. `sync` saves the active mode in `state.json` so later `status` / `sync` reuse it automatically.
@@ -47,11 +47,12 @@ Antigravity's `~/.gemini/config/skills` covers both App and CLI; higher-priority
 
 ## Local & Upstream Sources / 本地与上游来源
 
-All skills are pinned in [manifest.json](manifest.json) (local skills live under `local/`, upstream GitHub skills are pinned to commit + SHA-256 digest, with `windowsDigest` when executable bits differ).
+All skills are pinned in [manifest.json](manifest.json) (upstream GitHub skills and self-developed skills are pinned to commit + SHA-256 digest, with `windowsDigest` when executable bits differ; local adaptations live under `local/`).
 
-- Project setup, onboarding, legacy cleanup, cross-repo handoff: [`ys-project-governance`](local/ys-project-governance/SKILL.md)
-- Periodic doc link & Spec drift check, Todo archiving, rule cleanup: [`ys-doc-check`](local/ys-doc-check/SKILL.md)
-- Minimal UI copy discipline & redundant description cleanup: [`ys-ui-discipline`](local/ys-ui-discipline/SKILL.md)
-- Parallel read-only code quality audit: [`ys-code-audit`](local/ys-code-audit/SKILL.md)
-- Complex L2 / non-obvious bug / high-risk review flow: [`ys-ai-change-flow`](local/ys-ai-change-flow/SKILL.md)
+- Project setup, onboarding, legacy cleanup, cross-repo handoff: `ys-project-governance`
+- Periodic doc link & Spec drift check, Todo archiving, rule cleanup: `ys-doc-check`
+- Minimal UI copy discipline & redundant description cleanup: `ys-ui-text-discipline`
+- Parallel read-only code quality audit: `ys-code-audit`
+- Complex L2 / non-obvious bug / high-risk review flow: `ys-ai-change-flow`
+- Self-developed skills are pinned to [peanutgao/ys-agent-skills](https://github.com/peanutgao/ys-agent-skills). The repository is private, so downloads need `GH_TOKEN` / `GITHUB_TOKEN` or a logged-in `gh` CLI (`gh auth token` fallback).
 - Upstream `codebase-design` & `diagnosing-bugs` are pinned to [Matt Pocock Skills](https://github.com/mattpocock/skills/commit/d1478fcb140db0b93c0c8df17bcfd311844749d0); `grilling` and `code-review` carry local adaptations with original MIT licenses preserved.

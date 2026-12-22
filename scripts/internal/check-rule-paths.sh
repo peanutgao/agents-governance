@@ -23,17 +23,9 @@ REPO_RULE_FILES=(
   README.md
   onboarding.md
   skills/README.md
-  skills/local/ys-ai-change-flow/SKILL.md
-  skills/local/ys-ai-change-flow/references/full-flow.md
-  skills/local/ys-project-governance/SKILL.md
-  skills/local/ys-project-governance/references/new-project-stages.md
-  skills/local/ys-project-governance/references/existing-repo-onboarding.md
-  skills/local/ys-project-governance/references/project-layouts.md
-  skills/local/ys-project-governance/references/legacy-project-cleanup.md
-  skills/local/ys-project-governance/references/cross-repo-handoff.md
-  skills/local/ys-doc-check/SKILL.md
-  skills/local/ys-ui-discipline/SKILL.md
-  skills/local/ys-code-audit/SKILL.md
+  skills/local/grilling/SKILL.md
+  skills/local/code-review/SKILL.md
+  skills/local/superpowers/SKILL.md
 )
 
 # 检查本机已分发路径（--installed 模式）的规则源。
@@ -43,11 +35,9 @@ INSTALLED_RULE_FILES=(
   README.md
   onboarding.md
   skills/README.md
-  skills/local/ys-ai-change-flow/SKILL.md
-  skills/local/ys-project-governance/SKILL.md
-  skills/local/ys-doc-check/SKILL.md
-  skills/local/ys-ui-discipline/SKILL.md
-  skills/local/ys-code-audit/SKILL.md
+  skills/local/grilling/SKILL.md
+  skills/local/code-review/SKILL.md
+  skills/local/superpowers/SKILL.md
 )
 
 # --installed 模式下的豁免路径（非本仓受管副本、历史退役说明或按需创建的状态目录）。
